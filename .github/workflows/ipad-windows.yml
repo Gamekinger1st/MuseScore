@@ -1,0 +1,84 @@
+name: Quillstand exchange with Studio for Windows
+on:
+  push:
+    branches: ['ipad/native']
+    paths: ['.github/workflows/ipad-windows.yml', 'ipad/docs/examples/*.mscz', 'ipad/core/**', 'ipad/checks/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    if: github.event.repository.private == false
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: ipad/docs/examples
+      - name: Extract and verify Studio 4.7.8, then resave both ensemble scores
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, os, pathlib, subprocess, urllib.request, zipfile
+          temporary = pathlib.Path(os.environ["RUNNER_TEMP"])
+          msi = temporary / "Studio.msi"
+          target = temporary / "Studio"
+          url = "https://github.com/musescore/MuseScore/releases/download/v4.7.8/MuseScore-Studio-4.7.8.261202124-x86_64.msi"
+          urllib.request.urlretrieve(url, msi)
+          if hashlib.sha256(msi.read_bytes()).hexdigest() != "1c0e0b3d25c5ca67aaffef0e6930a04c52e1e2c75c94170902bcff8b33c12dad":
+              raise ValueError("Unexpected Studio MSI checksum")
+          # Administrative extraction into the temporary directory only.
+          res = subprocess.run(["msiexec.exe", "/a", str(msi), "/qn", f"TARGETDIR={target}"],timeout=180)
+          if res.returncode:
+              raise RuntimeError(f"::error::MSI extraction failed with status {res.returncode}")
+          apps = list(target.rglob("MuseScore4.exe"))
+          if len(apps) != 1:
+              print("::error::Expected a Studio executable, found", [x.name for x in target.rglob("*.exe")])
+              raise RuntimeError("Missing Studio application")
+          returned = pathlib.Path("returned").resolve()
+          returned.mkdir()
+          for name in ("field", "orchestra"):
+              source = pathlib.Path("ipad/docs/examples",name + ".mscz").resolve()
+              output = returned / source.name
+              try:
+                  conversion = subprocess.run([str(apps[0]), "-o", str(output), str(source)],
+                                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,timeout=120)
+              except subprocess.TimeoutExpired:
+                  print("::error::Studio timed out resaving",source.name)
+                  raise
+              if conversion.returncode or not output.is_file():
+                  print("::error::Studio conversion failed", conversion.returncode, conversion.stdout[-500:])
+                  raise RuntimeError("Studio resave failed")
+              with zipfile.ZipFile(output) as archive:
+                  assert archive.testzip() is None
+                  assert any(p.endswith(".mscx") for p in archive.namelist())
+              print(f"::notice::Windows Studio resaved {name}.mscz ({output.stat().st_size} bytes)")
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: desktop-returned
+          retention-days: 3
+          if-no-files-found: error
+          path: returned/*.mscz
+  compare:
+    needs: windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: desktop-returned
+          path: returned
+      - name: Reopen Windows output and compare the musical events with the originals
+        shell: bash
+        run: |
+          cmake -S ipad -B build-core -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-O0 -g0"
+          cmake --build build-core --parallel 3
+          for score in field orchestra; do
+            result=$(build-core/checks --compare "ipad/docs/examples/$score.mscz" "returned/$score.mscz")
+            echo "::notice::$result"
+          done
