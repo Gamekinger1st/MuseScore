@@ -4,6 +4,9 @@ on:
     branches: ['ipad/native']
     paths: ['ipad/**', '.github/workflows/ipad.yml', 'src/**']
   workflow_dispatch:
+defaults:
+  run:
+    shell: bash
 permissions:
   contents: read
 concurrency:
@@ -20,19 +23,31 @@ jobs:
           persist-credentials: false
       - run: |
           cmake -S ipad -B build-core -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-O0 -g0"
-          cmake --build build-core --parallel 3
+          cmake --build build-core --parallel 3 2>&1 | tee core.log
           ctest --test-dir build-core --no-tests=error --output-on-failure
+      - if: failure()
+        name: Summarize failures
+        run: |
+          grep -Ei 'error:|undefined symbols|undefined reference|failed:|fatal:|killed|CMake Error' core.log | head -12 | while IFS= read -r line; do
+            echo "::error::${line:0:450}"
+          done || true
   simulator:
     if: github.event.repository.private == false
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 55
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - run: bash ipad/scripts/simulator.sh
+      - run: bash ipad/scripts/simulator.sh 2>&1 | tee simulator.log
+      - if: failure()
+        name: Summarize failures
+        run: |
+          grep -Ei 'error:|undefined symbols|undefined reference|failed:|fatal:|killed|CMake Error' simulator.log | head -12 | while IFS= read -r line; do
+            echo "::error::${line:0:450}"
+          done || true
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
