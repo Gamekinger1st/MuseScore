@@ -1,0 +1,4 @@
+30 staves x 4 bars, 960 notes, 1 PDF pages, 58389 bytes, 1.16049 s, peak RSS 35276 KiB
+30 staves x 32 bars, 7680 notes, 5 PDF pages, 282899 bytes, 6.44432 s, peak RSS 85672 KiB
+30 staves x 128 bars, 30720 notes, 17 PDF pages, 1044452 bytes, 24.5667 s, peak RSS 250400 KiB
+30 staves x 4 bars, 960 notes, 1 PDF pages, 58389 bytes, 0.73468 s, peak RSS 250400 KiB

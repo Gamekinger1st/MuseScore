@@ -5,6 +5,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include "Playback.h"
+#include "Studio.h"
 #include <algorithm>
 #include <cmath>
 #include <optional>
@@ -72,6 +73,9 @@ static void mark(UIButton *b, bool on)
     bool stackChord, silence, repeat, metro, writing, expanded, dirty;
     NSURL *draft;
     NSData *pageData;
+    PageLocator locateOnPage;
+    dispatch_queue_t engravingQueue;
+    UITapGestureRecognizer *pageTap;
     bool ranSmoke;
     AVAudioEngine *engine;
     CADisplayLink *display;
@@ -107,6 +111,7 @@ static void mark(UIButton *b, bool on)
 - (void)viewDidLoad
 {
     [super viewDidLoad];
+    engravingQueue = dispatch_queue_create("org.quillstand.engraving", DISPATCH_QUEUE_SERIAL);
     self.view.backgroundColor = UIColor.secondarySystemBackgroundColor;
     self.view.tintColor = accent();
     denominator = 4;
@@ -319,26 +324,10 @@ static void mark(UIButton *b, bool on)
         sheet->editor->write({}, quarter, 64, true);
         if (Score::open(sheet->editor->score().mscz()).at({}).at(0).pitches.size() != 2)
             throw runtime_error("Chord did not reopen");
-        if ([[PDFDocument alloc] initWithData:sheet.pdf].pageCount != 1)
-            throw runtime_error("Studio chord layout failed");
         [self loadScore:example(@"field")];
-        auto preview = sheet.pdf;
-        PDFDocument *document = [[PDFDocument alloc] initWithData:preview];
-        if (document.pageCount != 1 || sheet->editor->score().staves.size() != 30)
-            throw runtime_error("Studio ensemble layout failed");
-        [self refresh];
-        [self.view layoutIfNeeded];
-        [sheet.layer displayIfNeeded];
         NSString *file =
             [NSTemporaryDirectory() stringByAppendingPathComponent:args[flag + 1].lastPathComponent];
-        if (![preview writeToFile:[file stringByAppendingPathExtension:@"pdf"] atomically:YES])
-            throw runtime_error("Could not save preview");
-        [self showPages:document
-                   data:preview
-               animated:NO
-             completion:^{
-               [@"ready" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
-             }];
+        [self renderPagesForExport:nil smokeFile:file];
     } catch (const exception &e) {
         NSLog(@"Smoke failed: %@", textOf(e.what()));
     }
@@ -962,10 +951,40 @@ static void mark(UIButton *b, bool on)
                        });
                      }];
 }
+- (void)releasePages
+{
+    pageData = nil;
+    locateOnPage = {};
+    pageTap = nil;
+}
 - (void)closePages
 {
     [self dismissViewControllerAnimated:YES completion:nil];
-    pageData = nil;
+    [self releasePages];
+}
+- (void)toggleJump:(UIBarButtonItem *)sender
+{
+    pageTap.enabled = !pageTap.enabled;
+    sender.title = pageTap.enabled ? @"Cancel" : @"Jump to bar";
+    UINavigationController *panel = (UINavigationController *)self.presentedViewController;
+    panel.topViewController.navigationItem.prompt = pageTap.enabled ? @"Tap a staff to edit that bar" : nil;
+}
+- (void)jumpToBar:(UITapGestureRecognizer *)gesture
+{
+    PDFView *viewer = (PDFView *)gesture.view;
+    CGPoint point = [gesture locationInView:viewer];
+    PDFPage *page = [viewer pageForPoint:point nearest:NO];
+    if (!page || !locateOnPage)
+        return;
+    CGPoint p = [viewer convertPoint:point toPage:page];
+    Position selected;
+    if (!locateOnPage([viewer.document indexForPage:page], p.x, p.y, selected))
+        return;
+    selected.voice = sheet->cursor.voice;
+    sheet->cursor = selected;
+    [self closePages];
+    [self refresh];
+    [self reveal];
 }
 - (void)sharePages:(UIBarButtonItem *)sender
 {
@@ -977,7 +996,7 @@ static void mark(UIButton *b, bool on)
                                  completion:^{
                                    [self alert:error.localizedDescription];
                                  }];
-        pageData = nil;
+        [self releasePages];
         return;
     }
     auto share = [[UIActivityViewController alloc] initWithActivityItems:@[ url ] applicationActivities:nil];
@@ -1000,11 +1019,19 @@ static void mark(UIButton *b, bool on)
         [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone
                                                       target:self
                                                       action:@selector(closePages)];
-    page.navigationItem.rightBarButtonItem =
+    page.navigationItem.rightBarButtonItems = @[
         [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAction
                                                       target:self
-                                                      action:@selector(sharePages:)];
+                                                      action:@selector(sharePages:)],
+        [[UIBarButtonItem alloc] initWithTitle:@"Jump to bar"
+                                         style:UIBarButtonItemStylePlain
+                                        target:self
+                                        action:@selector(toggleJump:)]
+    ];
     PDFView *viewer = [PDFView new];
+    pageTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(jumpToBar:)];
+    pageTap.enabled = NO;
+    [viewer addGestureRecognizer:pageTap];
     viewer.displayMode = kPDFDisplaySinglePageContinuous;
     viewer.document = document;
     viewer.autoScales = YES;
@@ -1016,19 +1043,80 @@ static void mark(UIButton *b, bool on)
 }
 - (void)pages
 {
+    [self renderPagesForExport:nil smokeFile:nil];
+}
+- (void)finishPages:(NSData *)pdf source:(UIView *)source smokeFile:(NSString *)file
+{
+    if (source) {
+        [self exportData:pdf type:@"pdf" source:source];
+        return;
+    }
+    PDFDocument *document = [[PDFDocument alloc] initWithData:pdf];
+    if (!document.pageCount) {
+        [self releasePages];
+        [self alert:@"Could not read the finished score pages"];
+        return;
+    }
+    if (!file) {
+        [self showPages:document data:pdf animated:YES completion:nil];
+        return;
+    }
+    Position target;
+    if (document.pageCount != 1 || sheet->editor->score().staves.size() != 30 || !locateOnPage ||
+        !locateOnPage(0, 498, 67, target) || target.staff != 29 || target.measure != 3 ||
+        ![pdf writeToFile:[file stringByAppendingPathExtension:@"pdf"] atomically:YES]) {
+        NSLog(@"Smoke failed: Studio page check");
+        return;
+    }
+    [self showPages:document
+               data:pdf
+           animated:NO
+         completion:^{
+           [@"ready" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
+         }];
+}
+- (void)renderPagesForExport:(UIView *)source smokeFile:(NSString *)file
+{
     [self stop];
     [self save];
-    if (dirty)
+    if (dirty || self.presentedViewController)
         return;
-    try {
-        NSData *pdf = sheet.pdf;
-        PDFDocument *document = [[PDFDocument alloc] initWithData:pdf];
-        if (!document.pageCount)
-            throw runtime_error("Could not read the finished score pages");
-        [self showPages:document data:pdf animated:YES completion:nil];
-    } catch (const exception &e) {
-        [self alert:textOf(e.what())];
-    }
+    // The modal prevents edits while engraving. Only immutable C++ data crosses
+    // to the worker. The completed layout is handed back for page hit testing.
+    auto copy = make_shared<Score>(sheet->editor->score());
+    auto locator = make_shared<PageLocator>();
+    auto dialog = [UIAlertController
+        alertControllerWithTitle:@"Preparing score pages…"
+                         message:[NSString stringWithFormat:@"%zu staves · %d measures", copy->staves.size(),
+                                                            copy->bars()]
+                  preferredStyle:UIAlertControllerStyleAlert];
+    [self presentViewController:dialog
+                       animated:!file
+                     completion:^{
+                       dispatch_async(self->engravingQueue, ^{
+                         NSData *pdf = nil;
+                         NSString *failure = nil;
+                         try {
+                             initializeStudio(NSBundle.mainBundle.resourcePath.fileSystemRepresentation);
+                             pdf = dataOf(printScore(*copy, source ? nullptr : locator.get()));
+                         } catch (const exception &e) {
+                             failure = textOf(e.what());
+                         }
+                         dispatch_async(dispatch_get_main_queue(), ^{
+                           [dialog dismissViewControllerAnimated:!file
+                                                      completion:^{
+                                                        if (failure) {
+                                                            if (file)
+                                                                NSLog(@"Smoke failed: %@", failure);
+                                                            [self alert:failure];
+                                                            return;
+                                                        }
+                                                        self->locateOnPage = std::move(*locator);
+                                                        [self finishPages:pdf source:source smokeFile:file];
+                                                      }];
+                         });
+                       });
+                     }];
 }
 - (void)exportType:(NSString *)ext source:(UIView *)sender
 {
@@ -1037,11 +1125,13 @@ static void mark(UIButton *b, bool on)
             [self exportWave:sender];
             return;
         }
+        if ([ext isEqualToString:@"pdf"]) {
+            [self renderPagesForExport:sender smokeFile:nil];
+            return;
+        }
         auto &s = sheet->editor->score();
         NSData *data;
-        if ([ext isEqualToString:@"pdf"])
-            data = sheet.pdf;
-        else if ([ext isEqualToString:@"mscz"])
+        if ([ext isEqualToString:@"mscz"])
             data = dataOf(s.mscz());
         else if ([ext isEqualToString:@"mscx"])
             data = dataOf(s.mscx());
@@ -1051,19 +1141,23 @@ static void mark(UIButton *b, bool on)
             data = dataOf(compressMusicXML(s.musicXML()));
         else
             data = dataOf(s.musicXML());
-        NSURL *url = [NSURL
-            fileURLWithPath:[NSTemporaryDirectory()
-                                stringByAppendingPathComponent:[@"Quillstand"
-                                                                   stringByAppendingPathExtension:ext]]];
-        NSError *error = nil;
-        if (![data writeToURL:url options:NSDataWritingAtomic error:&error]) {
-            [self alert:error.localizedDescription];
-            return;
-        }
-        [self shareURL:url source:sender];
+        [self exportData:data type:ext source:sender];
     } catch (const exception &e) {
         [self alert:textOf(e.what())];
     }
+}
+- (void)exportData:(NSData *)data type:(NSString *)ext source:(UIView *)sender
+{
+    NSURL *url =
+        [NSURL fileURLWithPath:[NSTemporaryDirectory()
+                                   stringByAppendingPathComponent:[@"Quillstand"
+                                                                      stringByAppendingPathExtension:ext]]];
+    NSError *error = nil;
+    if (![data writeToURL:url options:NSDataWritingAtomic error:&error]) {
+        [self alert:error.localizedDescription];
+        return;
+    }
+    [self shareURL:url source:sender];
 }
 - (void)about
 {

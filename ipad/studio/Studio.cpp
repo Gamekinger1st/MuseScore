@@ -8,6 +8,11 @@
 #include "engraving/internal/engravingfontsprovider.h"
 #include "engraving/infrastructure/localfileinfoprovider.h"
 #include "engraving/dom/masterscore.h"
+#include "engraving/dom/measure.h"
+#include "engraving/dom/page.h"
+#include "engraving/dom/segment.h"
+#include "engraving/dom/system.h"
+#include <cmath>
 #include "engraving/dom/stafftype.h"
 #include "engraving/style/defaultstyle.h"
 #include "engraving/rendering/iscorerenderer.h"
@@ -53,7 +58,7 @@ void initializeStudio(const std::string &dir)
         throw std::runtime_error("Studio renderer unavailable");
 }
 
-std::string printScore(const quill::Score &draft)
+std::string printScore(const quill::Score &draft, PageLocator *locator)
 {
     if (!renderer)
         throw std::runtime_error("Studio renderer unavailable");
@@ -62,7 +67,7 @@ std::string printScore(const quill::Score &draft)
     MscReader::Params params;
     params.device = &buffer;
     MscReader reader(params);
-    auto project = EngravingProject::create(DefaultStyle::baseStyle(), nullptr);
+    auto project = EngravingProject::create(nullptr);
     project->setFileInfoProvider(std::make_shared<LocalFileInfoProvider>("score.mscz"));
     if (!reader.open() || !project->loadMscz(reader, nullptr, false))
         throw std::runtime_error("Could not load Studio print document");
@@ -71,14 +76,47 @@ std::string printScore(const quill::Score &draft)
         throw std::runtime_error("Score could not be laid out");
     auto score = project->masterScore();
     auto size = renderer->pageSizeInch(score);
-    return vectorPdf(*fonts, size, score->pages().size(), [&](size_t i, const IPaintProviderPtr &provider) {
-        muse::draw::Painter painter(provider, "Quillstand");
-        rendering::IScoreRenderer::ScorePaintOptions opt;
-        opt.fromPage = opt.toPage = static_cast<int>(i);
-        opt.isPrinting = true;
-        opt.isSetViewport = false;
-        opt.printPageBackground = false;
-        renderer->paintScore(&painter, score, opt);
-    });
+    auto pdf =
+        vectorPdf(*fonts, size, score->pages().size(), [&](size_t i, const IPaintProviderPtr &provider) {
+            muse::draw::Painter painter(provider, "Quillstand");
+            rendering::IScoreRenderer::ScorePaintOptions opt;
+            opt.fromPage = opt.toPage = static_cast<int>(i);
+            opt.isPrinting = true;
+            opt.isSetViewport = false;
+            opt.printPageBackground = false;
+            renderer->paintScore(&painter, score, opt);
+        });
+    if (locator) {
+        *locator = [project, ticks = draft.ticks(), bars = draft.bars(),
+                    staves = draft.staves.size()](size_t pageNumber, double x, double y, Position &result) {
+            const auto *master = project->masterScore();
+            if (pageNumber >= master->pages().size() || !std::isfinite(x) || !std::isfinite(y))
+                return false;
+            auto *page = master->pages()[pageNumber];
+            constexpr double scale = mu::engraving::DPI / 72.0;
+            PointF point(x * scale, page->height() - y * scale);
+            if (!page->ldata()->bbox().contains(point))
+                return false;
+            staff_idx_t staff = 0;
+            Segment *segment = nullptr;
+            auto *measure =
+                master->pos2measure(page->canvasPos() + point, &staff, nullptr, &segment, nullptr);
+            if (!measure || !segment || staff >= staves || measure->system()->page() != page ||
+                point.x() < measure->pagePos().x())
+                return false;
+            const auto *system = measure->system();
+            double top = system->staffYpage(staff);
+            double height = system->staff(staff)->bbox().height();
+            if (point.y() < top - measure->spatium() * 2 || point.y() > top + height + measure->spatium() * 2)
+                return false;
+            int bar = measure->tick().ticks() / ticks;
+            int tick = segment->rtick().ticks();
+            if (bar < 0 || bar >= bars || tick < 0 || tick >= ticks || tick % grid)
+                return false;
+            result = {static_cast<int>(staff), bar, 0, tick};
+            return true;
+        };
+    }
+    return pdf;
 }
 } // namespace quill

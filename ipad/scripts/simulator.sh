@@ -64,7 +64,7 @@ if ! grep -qx ready "$container/tmp/$marker"; then
 fi
 cp "$container/tmp/$marker.pdf" "$build/preview.pdf"
 grep -aFq '/Type /Pages /Count 1 ' "$build/preview.pdf"
-echo "::notice::iPad launched. Bravura, pitch, hit-test, MSCZ chord, Studio engraving, 30 staves on one page and PDFKit preview passed. Screenshot and PDF sizes in bytes $(wc -c < "$build/ipad.png") / $(wc -c < "$build/preview.pdf")."
+echo "::notice::iPad launched. Bravura, pitch, hit-test, MSCZ chord, Studio engraving, final staff and bar hit-test, 30 staves on one page and PDFKit preview passed. Screenshot and PDF sizes in bytes $(wc -c < "$build/ipad.png") / $(wc -c < "$build/preview.pdf")."
 if [[ -n "${GITHUB_SHA:-}" ]]; then
     printf 'Corresponding source and build scripts\nhttps://github.com/%s/tree/%s\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" > "$build/source.txt"
     ditto -c -k --keepParent "$app" "$build/Quillstand-simulator.zip"

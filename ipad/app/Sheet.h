@@ -18,5 +18,4 @@ UIColor *accent();
 - (CGSize)paperSize;
 - (CGPoint)cursorPoint;
 - (int)selectPoint:(CGPoint)at duration:(int)duration;
-- (NSData *)pdf;
 @end

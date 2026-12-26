@@ -2,6 +2,7 @@
 #include "Score.h"
 #include "Studio.h"
 #include <fstream>
+#include <future>
 #include <iostream>
 #include <stdexcept>
 
@@ -16,7 +17,20 @@ static string readFile(const char *path)
 }
 static void render(const Score &score, const string &filename, bool singlePage = true)
 {
-    const auto pdf = printScore(score);
+    PageLocator locate;
+    // The iPad makes the pages off the main thread, then uses them for navigation on it.
+    const auto pdf = async(launch::async, [&] { return printScore(score, &locate); }).get();
+    Position selected;
+    if (!locate || locate(0, 0, 0, selected) || locate(10000, 125, 775, selected))
+        throw runtime_error("Invalid page selection");
+    if (filename == "field.pdf") {
+        if (!locate(0, 128, 775, selected) || selected.staff != 0 || selected.measure != 0 ||
+            !locate(0, 498, 67, selected) || selected.staff != 29 || selected.measure != 3)
+            throw runtime_error("Studio staff or measure hit test failed");
+    }
+    if (filename == "long.pdf" &&
+        (!locate(3, 526, 67, selected) || selected.staff != 29 || selected.measure != 63))
+        throw runtime_error("Last measure on the fourth page did not map to the editor");
     const string label = "/Type /Pages /Count ";
     auto position = pdf.find(label);
     if (pdf.substr(0, 5) != "%PDF-" || position == string::npos || pdf.find("%%EOF") == string::npos)
@@ -37,7 +51,7 @@ try {
     if (argc != 5)
         return 2;
     auto catalog = instruments(readFile(argv[2]));
-    initializeStudio(argv[1]);
+    async(launch::async, [&] { initializeStudio(argv[1]); }).get();
     Editor editor(Score::create(catalog, Ensemble::Marching));
     editor.write({}, quarter, 60);
     editor.write({}, quarter, 64, true);

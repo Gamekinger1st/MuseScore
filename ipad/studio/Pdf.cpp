@@ -143,7 +143,7 @@ class PdfPage final : public IPaintProvider
         start();
         color(pen().color(), false);
         double x = pos.x(), k = faces.scale(f);
-        for (auto c : str.toStdU32String()) {
+        for (auto c : faces.glyphs(f, str)) {
             auto glyph = faces.loadGlyph(f, c);
             if (glyph->outline.n_points) {
                 stream << "q " << k << " 0 0 " << -k << " " << x << " " << pos.y() << " cm ";

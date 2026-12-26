@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #import "Sheet.h"
-#include "Studio.h"
 #include <algorithm>
 #include <cmath>
 using namespace quill;
@@ -230,11 +229,5 @@ UIColor *accent()
         auto x = position(s, int(playTick) / s.ticks(), int(playTick) % s.ticks());
         fill(CGRectMake(x, top, 3, row * s.staves.size()), UIColor.systemOrangeColor);
     }
-}
-- (NSData *)pdf
-{
-    initializeStudio(NSBundle.mainBundle.resourcePath.fileSystemRepresentation);
-    auto pdf = printScore(editor->score());
-    return [NSData dataWithBytes:pdf.data() length:pdf.size()];
 }
 @end
