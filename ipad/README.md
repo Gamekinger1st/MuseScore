@@ -4,6 +4,12 @@ An experimental, independent native editor based on **MuseScore Studio 4.7.8**. 
 
 **Work on copies.** This version projects a subset of notation into an editable score. Opening a file creates a new draft. Exporting a copy can drop layout, parts, expressions and unsupported notation. Keep the original project and check exports on desktop before relying on them.
 
+## Device build
+
+[Download unsigned iPad build #2](https://github.com/Gamekinger1st/MuseScore/actions/runs/51954787457/artifacts/17915620115) · [Build log](https://github.com/Gamekinger1st/MuseScore/actions/runs/51954787457) · [Windows and signing guide](docs/Distribution.md)
+
+The ARM64 device package passed the automated bundle checks. Sign in to GitHub for the ZIP, which expires December 29, 2026 at 13:41 UTC. The IPA inside needs signing and provisioning. Installation and playback on physical hardware have not been tested. See [validation](docs/Validation.md) for the source revision, archive checksum and tested platforms.
+
 ## Verified simulator builds
 
 [Both simulator jobs passed](https://github.com/Gamekinger1st/MuseScore/actions/runs/51917593051). The captures show the launch test on a 30-part draft. The iPad mini's tool strip scrolls horizontally to reach the mixer and instrument controls. The device build requires signing before it can run on an iPad.
@@ -29,7 +35,7 @@ Open [Field check](docs/examples/field.mscz) or [Orchestra check](docs/examples/
 Use WSL2 for the tested Linux-style build. Install Git, a recent GCC with C++17, the zlib development headers, CMake 3.26+ and Ninja. The reference host used GCC 14.2, CMake 3.31.6 and Ninja 1.11.1. No Qt installation is needed for this target. From a clean directory run
 
 ```bash
-git clone --branch ipad/native --single-branch https://github.com/Gamekinger1st/MuseScore.git
+git clone --depth 1 --branch ipad/native --single-branch https://github.com/Gamekinger1st/MuseScore.git
 cd MuseScore
 cmake -S ipad -B build-core -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-O0 -g0"
 cmake --build build-core --parallel 3

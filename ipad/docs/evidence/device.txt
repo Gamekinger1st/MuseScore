@@ -1,0 +1,8 @@
+device
+https://github.com/Gamekinger1st/MuseScore/actions/runs/51954787457/job/160634550072
+success
+Build ARM64 with the device SDK, without signing or provisioning	2026-12-26T13:32:16Z	2026-12-26T13:41:03Z	success
+Verify iPad bundle, architecture and Mach-O platform	2026-12-26T13:41:03Z	2026-12-26T13:41:13Z	success
+Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f	2026-12-26T13:41:13Z	2026-12-26T13:41:16Z	success
+
+Verified iPad-only ARM64 device bundle, SDK iphoneos26.5 minimum OS 17.0 with resources and licenses

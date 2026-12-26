@@ -9,7 +9,7 @@
 | 3. Notation | Basic score subset and tested exchange functions | Integrate full MasterScore layout, native undo and preserving archive edits. |
 | 4. Interface | UIKit launch, staff coordinate mapping and PDF generation verified. Additional controls in source | Exercise each control, rotation, Stage Manager, VoiceOver and Pencil on real hardware. |
 | 5. Advanced features | Drum templates, multiple voices, transposition preview, synthetic playback | Verify real-time latency and improve percussion, notation, mixer, hardware MIDI and sound quality. |
-| 6. Deployment | Device build workflow and signing guide | Device profiling, user-approved provisioning, licensing review and user-score regression corpus. |
+| 6. Deployment | [Unsigned ARM64 IPA compiled and checked](Validation.md). Installation pending | Device profiling, user-approved provisioning, licensing review and user-score regression corpus. |
 
 ## Changelog · 0.1 development · December 26, 2026
 
@@ -17,6 +17,7 @@
 - Added a bounded C++ draft editor, 256 editing steps, one-step ensemble paste, Studio instrument presets and compressed and uncompressed file exchange. Added a simulator-only build workflow and Linux regression checks.
 - Added a scalable score viewport, touch and chromatic entry, drum choices, session mixing and atomic local draft writes. Draft recovery points to the last saved document. There is no revision history.
 - Added streaming stereo WAV export with cancellation. Adjusted large ensemble spacing and the bass synth clef after inspecting the desktop PDFs. Added a score hit-test and PDF check on simulator launch.
+- Verified two iPad simulator launches, Windows Studio round trips and the ARM64 package. The [device build](Distribution.md) is unsigned.
 
 ## Known issues
 

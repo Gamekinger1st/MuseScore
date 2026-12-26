@@ -2,6 +2,10 @@
 
 Windows can host the editor source, Git, and the portable checks in WSL. The Catalina Mac is unsuitable for a current iPad SDK. GitHub's standard public runners are the primary build path. A self-hosted modern Mac with Xcode is an alternative for USB pairing and debugging. Xcode Cloud would require checking Apple program access, repository configuration and build-minute terms. No paid service is configured.
 
+## What the virtual Mac can do
+
+The GitHub-hosted Mac runs Xcode, builds an app for the selected SDK and can launch a simulated iPad. The physical iPad is an installation target. It cannot run Xcode. There is no USB link between a hosted runner and the iPad at home. Compiling for ARM64 does not register a device or create a signing identity. The workflow has no Apple account access and uploads an unsigned development build only.
+
 ## Simulator first
 
 Use [the workflow](../../.github/workflows/ipad.yml) on the public fork. It runs on a push to `ipad/native` affecting the listed paths. GitHub exposes manual dispatch only if a workflow is also on the default branch. Jobs check repository visibility and use standard public runner labels with read-only repository permissions. No signing secrets are required. Check [the runner specifications](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), [Intel image](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md) and [Xcode 27 image](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) when a pinned toolchain ages out. Hosted images change and queues vary.
@@ -29,6 +33,8 @@ The workflow requests three days of artifact retention. Use the [source at the t
 
 ## Physical iPad
 
+[Device build #2](https://github.com/Gamekinger1st/MuseScore/actions/runs/51954787457) succeeded on a standard Intel Mac with Xcode 26.6. [Download the development archive](https://github.com/Gamekinger1st/MuseScore/actions/runs/51954787457/artifacts/17915620115) before December 29, 2026 at 13:41 UTC. The [verification record](Validation.md) lists the expected ZIP hash.
+
 The separate [device workflow](../../.github/workflows/ipad-device.yml) uses the iPhoneOS SDK and the ARM64 architecture. It runs on changes to its workflow, the app, the core or the iPad CMake file on the public development branch. It checks the device platform, iPad-only target, bundle ID, architecture, resources and archive integrity. No signing identity or provisioning profile is supplied. It does not install or launch on hardware.
 
 **The unsigned IPA cannot be installed directly from Files.** An iPad will require an Apple-approved signature and a provisioning profile for your device. The simulator bundle cannot be used for that purpose. Do not send your account password, private key, certificates or verification codes to this project.
@@ -55,7 +61,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\unsigned-device-development.zip
 Expand-Archive -LiteralPath .\unsigned-device-development.zip -DestinationPath .\Quillstand-device
 ```
 
-GitHub normally permits an authorized repository user to rerun an existing job for 30 days. A rerun creates a fresh short-lived artifact from the original commit if the pinned runner and Xcode are still available. Check the repository is public and the runner still qualifies for [free standard hosted usage](https://docs.github.com/en/billing/concepts/product-billing/github-actions) before rerunning. No paid macOS plan is needed for the public jobs used here.
+To refresh an expired artifact, open [device build #2](https://github.com/Gamekinger1st/MuseScore/actions/runs/51954787457) and use **Re-run jobs**. GitHub normally permits an authorized repository user to rerun an existing job for 30 days. A rerun creates a fresh short-lived artifact from the original commit if the pinned runner and Xcode are still available. Use the checksum from the new run for the new artifact. Check the repository is public and the runner still qualifies for [free standard hosted usage](https://docs.github.com/en/billing/concepts/product-billing/github-actions) before rerunning. No paid macOS plan is needed for the public jobs used here.
 
 For a possible third-party Windows path, [AltStore Classic](https://altstore.io/) describes [re-signing IPA files using personal development certificates](https://github.com/altstoreio/AltStore#readme) and refreshing them via AltServer. It involves trusting third-party software with account access. This workflow has **not** been validated with this IPA, Windows or iPadOS 27. Check current compatibility and Apple's terms before considering it. No third-party account access, installation, certificate changes or recurring refreshes were set up. The Xcode route above is the supported development path.
 

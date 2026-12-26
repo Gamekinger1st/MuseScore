@@ -19,6 +19,14 @@ A [one-time archive job](https://github.com/Gamekinger1st/MuseScore/actions/runs
 
 Each simulator job generates an Xcode project, compiles the app, boots an available iPad, installs the app and launches it with a unique test identifier. The [view controller](../app/main.mm) must appear and report that Bravura loaded, Studio's pitch, duration and MSCZ APIs worked, a 30-staff marching draft was created and the first staff mapped a test point to middle C. A two-note chord must survive an in-memory MSCZ round trip and the generated PDF must have a PDF header. The [script](../scripts/simulator.sh) checks for a fresh success marker. These checks don't simulate touch events, play through audio hardware, use a Files provider or evaluate the screenshot.
 
+## Unsigned device build
+
+[Run #2](https://github.com/Gamekinger1st/MuseScore/actions/runs/51954787457) · [Source and build configuration](https://github.com/Gamekinger1st/MuseScore/tree/68a2da610981ff9827a9b0493700cf964dfec27c) · [Check results](evidence/device.txt) · [Unsigned development ZIP](https://github.com/Gamekinger1st/MuseScore/actions/runs/51954787457/artifacts/17915620115)
+
+The first device job timed out in GitHub's Xcode 27 runner queue. No compiler ran for that job. The replacement used Xcode 26.6 and the iPhoneOS 26.5 SDK on a standard Intel Mac to cross-compile an ARM64 debug build, minimum OS 17.0. Its app and core sources match the successful simulator build. The runner verified the Mach-O platform and architecture, bundle identifier, iPad device family, supported platform, Bravura, instrument catalog, notices, licenses and ZIP integrity. No device signatures or provisioning profiles were supplied. A successful archive check establishes packaging only. Physical installation, launch, Pencil and audio remain unverified.
+
+GitHub reports 1,612,124 bytes for the outer ZIP, expiring December 29, 2026 at 13:41 UTC. Its SHA-256 for attempt 1 is `f7aa5e17b64ea00761485e49388227925fcddeecec59b30ab342a4f7a484b115`. Extracting it yields `Quillstand-device-unsigned.ipa`, `source.txt`, `platform.txt` and `device.log`. See [signing and reruns](Distribution.md).
+
 ## Portable editor
 
 Follow the [build instructions](../README.md) to run [the C++ checks](../checks/main.cpp). The suite passed on Linux x86-64 with GCC 14.2, CMake 3.31.6 and Ninja. The Linux job also passed on GitHub Actions.
