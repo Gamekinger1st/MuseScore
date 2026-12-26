@@ -1,0 +1,43 @@
+name: Quillstand iPad
+on:
+  push:
+    branches: ['ipad/native']
+    paths: ['ipad/**', '.github/workflows/ipad.yml', 'src/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: quillstand-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  engine:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: |
+          cmake -S ipad -B build-core -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-O0 -g0"
+          cmake --build build-core --parallel 3
+          ctest --test-dir build-core --no-tests=error --output-on-failure
+  simulator:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 55
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: bash ipad/scripts/simulator.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: simulator-evidence
+          retention-days: 3
+          path: |
+            build-ipad/ipad.png
+            build-ipad/xcodebuild.log
