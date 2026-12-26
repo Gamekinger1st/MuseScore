@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: GPL-3.0-only
+cmake_minimum_required(VERSION 3.26)
+project(Quillstand LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+get_filename_component(MU_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+set(MUSE_FRAMEWORK_PATH "${MU_ROOT}")
+set(THIRDPARTY_DIR "${MU_ROOT}/thirdparty")
+list(PREPEND CMAKE_MODULE_PATH "${MU_ROOT}/buildscripts" "${MU_ROOT}/buildscripts/cmake" "${MU_ROOT}/src/framework/cmake")
+
+# Based on tools/check_build_without_qt. A Darwin host does not imply a macOS target.
+if(IOS)
+    set(PLATFORM_DETECTED ON)
+    set(OS_IS_IOS ON)
+    set(ARCH_IS_AARCH64 ON)
+else()
+    include(GetPlatformInfo)
+endif()
+include(SetupBuildEnvironment)
+option(MUSE_COMPILE_USE_UNITY "Batch upstream sources" ON)
+set(MUSE_QT_SUPPORT OFF)
+include("${MU_ROOT}/src/framework/cmake/MuseSetupConfiguration.cmake")
+include_directories("${MU_ROOT}/thirdparty/dtl")
+set(GLOBAL_NO_INTERNAL ON)
+set(DRAW_NO_INTERNAL ON)
+set(ENGRAVING_NO_INTERNAL ON)
+set(ENGRAVING_NO_ACCESSIBILITY ON)
+set(MUSICXML_NO_INTERNAL ON)
+add_subdirectory("${MU_ROOT}/src/framework/global" global)
+add_subdirectory("${MU_ROOT}/src/framework/draw" draw)
+add_subdirectory("${MU_ROOT}/src/engraving" engraving)
+add_subdirectory("${MU_ROOT}/src/importexport/musicxml" musicxml)
+
+add_library(quill STATIC core/Bridge.cpp)
+target_include_directories(quill PUBLIC core PRIVATE
+    "${PROJECT_BINARY_DIR}" "${MU_ROOT}/src" "${MU_ROOT}/src/engraving"
+    "${MU_ROOT}/src/framework" "${MU_ROOT}/src/framework/global")
+target_link_libraries(quill PRIVATE engraving muse::draw muse::global)
+
+if(IOS)
+    enable_language(OBJCXX)
+    set(CMAKE_OBJCXX_STANDARD 17)
+    set(assets "${MU_ROOT}/fonts/bravura/Bravura.otf" "${MU_ROOT}/fonts/bravura/LICENSE.txt"
+        "${MU_ROOT}/share/instruments/instruments.xml")
+    configure_file("${MU_ROOT}/LICENSE.txt" "${CMAKE_CURRENT_BINARY_DIR}/GPL.txt" COPYONLY)
+    list(APPEND assets "${CMAKE_CURRENT_BINARY_DIR}/GPL.txt")
+    set_source_files_properties(${assets} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    add_executable(Quillstand MACOSX_BUNDLE app/main.mm ${assets})
+    target_link_libraries(Quillstand PRIVATE quill "-framework UIKit" "-framework Foundation"
+        "-framework CoreGraphics" "-framework AVFoundation" "-framework UniformTypeIdentifiers")
+    set_target_properties(Quillstand PROPERTIES
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/app/Info.plist"
+        XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES
+        XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "2"
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "org.quillstand.editor"
+        XCODE_GENERATE_SCHEME TRUE)
+else()
+    enable_testing()
+    add_executable(checks checks/main.cpp)
+    target_link_libraries(checks PRIVATE quill)
+    add_test(NAME editor COMMAND checks "${MU_ROOT}/share/instruments/instruments.xml")
+endif()
