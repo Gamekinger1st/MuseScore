@@ -2,7 +2,7 @@ name: Quillstand iPad
 on:
   push:
     branches: ['ipad/native']
-    paths: ['ipad/**', '.github/workflows/ipad.yml', 'src/**']
+    paths: ['ipad/**', '!ipad/docs/**', '!ipad/*.md', '.github/workflows/ipad.yml', 'src/**']
   workflow_dispatch:
 defaults:
   run:
@@ -53,7 +53,7 @@ jobs:
       - if: failure()
         name: Summarize failures
         run: |
-          grep -Ei 'error:|undefined symbols|undefined reference|failed:|fatal:|killed|CMake Error' simulator.log | head -12 | while IFS= read -r line; do
+          grep -Ei 'error:|undefined symbols|undefined reference|failed:|fatal:|killed|CMake Error|Quillstand.*exception|Smoke failed|An error was encountered' simulator.log | head -12 | while IFS= read -r line; do
             echo "::error::${line:0:450}"
           done || true
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -64,3 +64,5 @@ jobs:
           path: |
             build-ipad/ipad.png
             build-ipad/xcodebuild.log
+            build-ipad/source.txt
+            build-ipad/Quillstand-simulator.zip

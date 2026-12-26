@@ -92,9 +92,13 @@ UIColor *accent()
     CGFloat bottom = top + row * cursor.staff + 104;
     int step = int(round((bottom - y) / 6));
     if (!xinst.drums.empty()) {
-        auto drum = xinst.drums.begin();
-        std::advance(drum, std::clamp(step + 1, 0, int(xinst.drums.size()) - 1));
-        return drum->first;
+        auto cost = [&](const auto &pair) {
+            return 10 * std::abs(8 - pair.second.line - step) + (pair.second.head != "normal") * 2 +
+                   (pair.second.name == "Buzz");
+        };
+        return std::min_element(xinst.drums.begin(), xinst.drums.end(),
+                                [&](auto &a, auto &b) { return cost(a) < cost(b); })
+            ->first;
     }
     return std::clamp(naturalPitch(step + bottomStep(xinst)) + (concert ? 0 : xinst.chromatic), 0, 127);
 }
@@ -190,9 +194,7 @@ UIColor *accent()
                         int step = staffStep(p), line = step - bottomStep(x);
                         if (!x.drums.empty()) {
                             auto d = x.drums.find(pitch);
-                            line = d == x.drums.end()
-                                       ? 4
-                                       : std::min(10, int(std::distance(x.drums.begin(), d)) - 1);
+                            line = d == x.drums.end() ? 4 : 8 - d->second.line;
                         }
                         CGFloat cy = bottom - 6 * line;
                         for (int j = -2; j >= line; j -= 2)
@@ -201,9 +203,11 @@ UIColor *accent()
                             fill(CGRectMake(cx - 11, bottom - 6 * j, 23, 1.5), color);
                         if (x.drums.empty() && naturalPitch(step) != p)
                             symbol(naturalPitch(step) < p ? 0xE262 : 0xE260, cx - 21, cy, color);
-                        symbol(n.length >= 1920  ? 0xE0A2
-                               : n.length >= 960 ? 0xE0A3
-                                                 : 0xE0A4,
+                        bool cross = x.drums.count(pitch) && x.drums.at(pitch).head == "cross";
+                        symbol(cross              ? 0xE0A9
+                               : n.length >= 1920 ? 0xE0A2
+                               : n.length >= 960  ? 0xE0A3
+                                                  : 0xE0A4,
                                cx - 7, cy, color);
                         if (n.length == 720 || n.length == 1440 || n.length == 360)
                             symbol(0xE1E7, cx + 12, cy - 4, color);

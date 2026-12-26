@@ -29,6 +29,32 @@ void putFile(string name, const string &data)
 }
 int main(int argc, char **argv)
 try {
+    if (argc == 4 && string(argv[1]) == "--compare") {
+        auto read = [](const char *file) {
+            ifstream stream(file, ios::binary);
+            CHECK(stream.good());
+            return Score::open({istreambuf_iterator<char>(stream), {}});
+        };
+        auto a = read(argv[2]), b = read(argv[3]);
+        CHECK(a.staves.size() == b.staves.size() && a.bars() == b.bars());
+        CHECK(a.ticks() == b.ticks() && a.bpm == b.bpm);
+        for (size_t i = 0; i < a.staves.size(); ++i) {
+            for (int m = 0; m < a.bars(); ++m)
+                for (int v = 0; v < 4; ++v) {
+                    Position p{int(i), m, v};
+                    auto &x = a.at(p);
+                    auto &y = b.at(p);
+                    CHECK(x.size() == y.size());
+                    for (size_t n = 0; n < x.size(); ++n) {
+                        CHECK(x[n].tick == y[n].tick && x[n].length == y[n].length);
+                        CHECK(x[n].pitches == y[n].pitches);
+                    }
+                }
+        }
+        cout << "Reopened " << argv[3] << " · " << b.staves.size() << " staves, " << b.bars() << " bars, "
+             << b.bpm << " BPM, notes and timing match\n";
+        return 0;
+    }
     CHECK(argc == 2);
     CHECK(engineCheck());
     CHECK(xmlTicks("quarter", 1) == 720);
@@ -45,6 +71,11 @@ try {
         auto score = Score::create(catalog, kind, 64);
         score.title = "Field & strings <study>";
         Editor editor(score);
+        editor.rename("Sketch");
+        CHECK(editor.score().title == "Sketch" && editor.undo());
+        editor.instrument(0, catalog.at("mellophone"));
+        CHECK(editor.score().staves[0].instrument.id == "mellophone" && editor.undo());
+        CHECK(editor.score().title == score.title);
         editor.write({}, quarter, 60);
         editor.write({}, quarter, 64, true);
         CHECK(editor.score().at({}).at(0).pitches.size() == 2);
@@ -53,6 +84,13 @@ try {
         reject([&] { editor.write({0, 0, 0, 120}, 240, 63); });
         reject([&] { editor.write({0, 0, 0, 1800}, 480, 63); });
         reject([&] { editor.write({}, 480, 128); });
+        editor.meter(6, 8);
+        CHECK(editor.score().ticks() == 1440 && editor.undo());
+        auto section = editor.copy({}, int(score.staves.size()), 4);
+        editor.replace({0, 8}, section);
+        CHECK(editor.score().at({0, 8})[0].pitches.size() == 2);
+        reject([&] { editor.replace({0, 63}, section); });
+        CHECK(editor.undo() && editor.score().at({0, 8}).empty());
         editor.write({0, 0, 1, 240}, 720, 55);
         editor.write({0, 0, 3, 960}, 240, 73);
         editor.paste({0, 2}, editor.score().staves[0].measures[0]);
@@ -87,6 +125,14 @@ try {
             }
         }
         cout << s.staves.size() << " staves x " << s.bars() << " bars · MSCX, MSCZ, MusicXML, MXL passed\n";
+        if (kind == Ensemble::Marching) {
+            editor.write({11, 1, 0, 0}, quarter, 65);
+            editor.write({16, 1, 0, 0}, quarter, 41);
+            editor.write({18, 2, 0, 0}, quarter, 50);
+            auto drum = Score::open(s.mscz()).staves[18].instrument.drums.at(53);
+            CHECK(drum.name == "Rim Click" && drum.line == -1 && drum.head == "cross");
+            putFile("marching.mscz", s.mscz());
+        }
         if (kind != Ensemble::Solo)
             continue;
         putFile("mscx", s.mscx());
@@ -94,6 +140,13 @@ try {
         putFile("musicxml", mx);
         putFile("mxl", compressMusicXML(mx));
         putFile("mid", s.midi());
+        auto midi = Score::open(s.midi());
+        CHECK(midi.bars() == s.bars() && midi.bpm == s.bpm && midi.at({})[0].pitches == s.at({})[0].pitches);
+        CHECK(midi.at({0, 0, 1})[0].tick == 240 && midi.at({0, 0, 1})[0].length == 720);
+        CHECK(midi.at({0, 64})[0].pitches[0] == 54);
+        reject([&] { Score::open(s.midi().substr(0, 38)); });
+        reject([&] { Score::open("MThd"); });
+        cout << "MIDI file import and truncated input passed\n";
         Playback audio(s, {}, false, 0, true);
         vector<float> left(audio.frameCount() + 1024), right(left.size());
         audio.render(left.data(), right.data(), int(left.size()));

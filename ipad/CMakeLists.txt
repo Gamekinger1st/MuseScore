@@ -37,7 +37,7 @@ add_subdirectory("${MU_ROOT}/src/importexport/musicxml" musicxml)
 # The export unit defines a local operator<< that hides the logger overload in unity builds.
 set_target_properties(iex_musicxml PROPERTIES UNITY_BUILD OFF)
 
-add_library(quill STATIC core/Bridge.cpp core/Archive.cpp core/Score.cpp core/Exchange.cpp core/Playback.cpp)
+add_library(quill STATIC core/Bridge.cpp core/Archive.cpp core/Score.cpp core/Exchange.cpp core/Playback.cpp core/MidiReader.cpp)
 target_include_directories(quill PUBLIC core PRIVATE
     "${PROJECT_BINARY_DIR}" "${MU_ROOT}/src" "${MU_ROOT}/src/engraving"
     "${MU_ROOT}/src/framework" "${MU_ROOT}/src/framework/global")

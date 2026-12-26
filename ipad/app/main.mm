@@ -52,10 +52,10 @@ static void mark(UIButton *b, bool on)
     UIStackView *header, *palette, *piano;
     UIView *paper;
     UILabel *title, *status;
-    UIButton *undo, *redo, *duration, *voice, *chord, *rest, *tempo, *keys, *play, *loop, *click, *pitchMode,
-        *entry;
+    UIButton *undo, *redo, *duration, *voice, *chord, *rest, *tempo, *drums, *keys, *play, *loop, *click,
+        *pitchMode, *entry;
     Catalog catalog;
-    optional<Bar> clipboard;
+    optional<Passage> clipboard;
     vector<Mix> mix;
     int denominator, octave;
     bool stackChord, silence, repeat, metro, writing, expanded, dirty;
@@ -194,14 +194,33 @@ static void mark(UIButton *b, bool on)
     voice = button(@"V1", nil, self, @selector(nextVoice));
     chord = button(@"Chord", nil, self, @selector(toggleChord));
     rest = button(@"Rest", nil, self, @selector(toggleRest));
+    drums = button(@"Drums", nil, nil, NULL);
+    drums.showsMenuAsPrimaryAction = YES;
     keys = button(@"Piano", @"pianokeys", self, @selector(keyboard));
     loop = button(@"Loop measure", @"repeat.1", self, @selector(toggleLoop));
     click = button(@"Metronome", @"metronome", self, @selector(toggleClick));
     pitchMode = button(@"Concert", nil, self, @selector(concertPitch));
+    UIButton *meter = button(@"Meter", nil, nil, NULL);
+    meter.showsMenuAsPrimaryAction = YES;
+    NSMutableArray *meters = [NSMutableArray new];
+    for (NSString *signature in @[ @"2/4", @"3/4", @"4/4", @"5/4", @"3/8", @"6/8", @"9/8", @"12/8" ]) {
+        [meters addObject:[self item:signature
+                              perform:^(Workspace *page) {
+                                NSArray<NSString *> *parts = [signature componentsSeparatedByString:@"/"];
+                                try {
+                                    page->sheet->editor->meter(parts[0].intValue, parts[1].intValue);
+                                    page->sheet->cursor.tick = 0;
+                                    [page changed];
+                                } catch (const exception &) {
+                                    [page alert:@"This meter would cut off notes. Shorten them first."];
+                                }
+                              }]];
+    }
+    meter.menu = [UIMenu menuWithTitle:@"Time signature for all measures" children:meters];
     for (UIButton *b in @[
-             undo, redo, entry, duration, voice, chord, rest, keys,
-             button(@"Add measure", @"plus.rectangle", self, @selector(addBar)), pitchMode, loop, click,
-             button(@"Mixer", @"slider.horizontal.3", self, @selector(mixer)),
+             undo, redo, entry, duration, voice, chord, rest, drums, keys,
+             button(@"Add measure", @"plus.rectangle", self, @selector(addBar)), pitchMode, meter, loop,
+             click, button(@"Mixer", @"slider.horizontal.3", self, @selector(mixer)),
              button(@"Instrument", nil, self, @selector(instrumentMenu))
          ])
         [palette addArrangedSubview:b];
@@ -322,6 +341,7 @@ static void mark(UIButton *b, bool on)
     auto &s = sheet->editor->score();
     auto &p = sheet->cursor;
     p.measure = min(p.measure, s.bars() - 1);
+    p.tick = min(p.tick, s.ticks() - grid);
     CGSize size = sheet.paperSize;
     if (!CGSizeEqualToSize(paper.bounds.size, size)) {
         CGFloat zoom = scroll.zoomScale;
@@ -343,6 +363,20 @@ static void mark(UIButton *b, bool on)
     mark(click, metro);
     mark(pitchMode, sheet->concert);
     mark(keys, !piano.hidden);
+    auto &drumset = s.staves[p.staff].instrument.drums;
+    drums.hidden = drumset.empty();
+    if (!drumset.empty()) {
+        NSMutableArray *options = [NSMutableArray new];
+        for (const auto &drum : drumset) {
+            int pitch = drum.first;
+            [options addObject:[self item:textOf(drum.second.name)
+                                   perform:^(Workspace *w) {
+                                     w->silence = false;
+                                     [w write:pitch advance:YES];
+                                   }]];
+        }
+        drums.menu = [UIMenu menuWithTitle:@"Percussion sounds" children:options];
+    }
     mark(play, engine != nil);
     NSString *mode = writing ? @"Tap to write" : @"Tap to select";
     status.text =
@@ -536,22 +570,39 @@ static void mark(UIButton *b, bool on)
     UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Measure"
                                                                message:nil
                                                         preferredStyle:UIAlertControllerStyleActionSheet];
-    [a addAction:[UIAlertAction
-                     actionWithTitle:@"Copy all voices"
-                               style:UIAlertActionStyleDefault
-                             handler:^(UIAlertAction *action) {
-                               auto p = self->sheet->cursor;
-                               self->clipboard =
-                                   self->sheet->editor->score().staves[p.staff].measures[p.measure];
-                             }]];
-    if (clipboard)
-        [a addAction:[UIAlertAction actionWithTitle:@"Paste measure"
+    [a addAction:[UIAlertAction actionWithTitle:@"Copy measure"
+                                          style:UIAlertActionStyleDefault
+                                        handler:^(UIAlertAction *action) {
+                                          self->clipboard =
+                                              self->sheet->editor->copy(self->sheet->cursor, 1, 1);
+                                        }]];
+    if (sheet->cursor.measure + 4 <= sheet->editor->score().bars()) {
+        [a addAction:[UIAlertAction actionWithTitle:@"Copy 4 measures · all parts"
                                               style:UIAlertActionStyleDefault
                                             handler:^(UIAlertAction *action) {
-                                              self->sheet->editor->paste(self->sheet->cursor,
-                                                                         *self->clipboard);
-                                              [self changed];
+                                              auto &editor = *self->sheet->editor;
+                                              self->clipboard =
+                                                  editor.copy({0, self->sheet->cursor.measure},
+                                                              int(editor.score().staves.size()), 4);
                                             }]];
+    }
+    if (clipboard) {
+        [a addAction:[UIAlertAction
+                         actionWithTitle:clipboard->front().size() == 1 ? @"Paste measure"
+                                                                        : @"Paste 4 measures · all parts"
+                                   style:UIAlertActionStyleDefault
+                                 handler:^(UIAlertAction *action) {
+                                   auto pos = self->sheet->cursor;
+                                   if (self->clipboard->size() > 1)
+                                       pos.staff = 0;
+                                   try {
+                                       self->sheet->editor->replace(pos, *self->clipboard);
+                                       [self changed];
+                                   } catch (const exception &e) {
+                                       [self alert:textOf(e.what())];
+                                   }
+                                 }]];
+    }
     [a addAction:[UIAlertAction actionWithTitle:@"Clear measure"
                                           style:UIAlertActionStyleDestructive
                                         handler:^(UIAlertAction *action) {

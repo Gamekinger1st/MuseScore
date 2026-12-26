@@ -13,10 +13,13 @@ cmake -S ipad -B "$build" -G Xcode \
   -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
 xcodebuild -project "$build/Quillstand.xcodeproj" -scheme Quillstand \
   -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-  -jobs 3 -derivedDataPath "$build/DerivedData" CONFIGURATION_BUILD_DIR="$build/product" \
+  -jobs 3 -derivedDataPath "$build/DerivedData" \
   CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" build | tee "$build/xcodebuild.log"
-app="$build/product/Quillstand.app"
-test -x "$app/Quillstand"
+app="$build/Debug-iphonesimulator/Quillstand.app"
+if [[ ! -x "$app/Quillstand" ]]; then
+    echo "error: missing simulator product $app"
+    exit 1
+fi
 # Pick a simulated iPad from the installed runtimes supported by this Xcode.
 device=$(xcrun simctl list -j devices available | python3 -c '
 import json,sys
@@ -25,6 +28,7 @@ for runtime in sorted(devices, reverse=True):
     if ".iOS-" in runtime:
         for device in devices[runtime]:
             if device["name"].startswith("iPad"):
+                print(runtime, device["name"],file=sys.stderr)
                 print(device["udid"])
                 sys.exit(0)
 sys.exit("No installed iPad simulator")')
@@ -42,5 +46,13 @@ for attempt in {1..40}; do
 done
 sleep 1
 xcrun simctl io "$device" screenshot "$build/ipad.png"
-grep -qx ready "$container/tmp/$marker"
+if ! grep -qx ready "$container/tmp/$marker"; then
+    echo "error: app launch check did not finish on $device"
+    xcrun simctl spawn "$device" log show --last 1m --style compact --predicate 'process == "Quillstand"' | tail -50
+    exit 1
+fi
 echo "iPad launched and completed the in-app score check."
+if [[ -n "${GITHUB_SHA:-}" ]]; then
+    printf 'Corresponding source and build scripts\nhttps://github.com/%s/tree/%s\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" > "$build/source.txt"
+    ditto -c -k --keepParent "$app" "$build/Quillstand-simulator.zip"
+fi

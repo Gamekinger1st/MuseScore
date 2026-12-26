@@ -126,7 +126,8 @@ void readStudio(Node doc, Score &s)
             for (auto drum : inst.children("Drum")) {
                 int key = drum.attribute("pitch").as_int(-1);
                 require(key >= 0 && key < 128);
-                x.drums[key] = drum.child_value("name");
+                x.drums[key] = {drum.child_value("name"), clamp(drum.child("line").text().as_int(4), -4, 12),
+                                drum.child("head").text().as_string("normal")};
             }
             addStaff(s, x);
         }
@@ -261,9 +262,12 @@ void readMusicXML(Node doc, Score &s)
 }
 } // namespace
 
+Score readMidi(const string &input);
 Score Score::open(const string &bytes)
 {
     require(!bytes.empty() && bytes.size() <= 16 * 1024 * 1024, "Empty score or file over 16 MiB");
+    if (bytes.rfind("MThd", 0) == 0)
+        return readMidi(bytes);
     const string xml = bytes.rfind("PK", 0) == 0 ? unpack(bytes) : bytes;
     pugi::xml_document doc;
     require(bool(doc.load_buffer(xml.data(), xml.size())), "Cannot parse score XML");
@@ -273,7 +277,7 @@ Score Score::open(const string &bytes)
     else if (auto node = doc.child("score-partwise"))
         readMusicXML(node, result);
     else
-        throw invalid_argument("Choose MSCZ, MSCX, MusicXML or MXL");
+        throw invalid_argument("Choose MSCZ, MSCX, MusicXML, MXL or MIDI");
     result.validate();
     return result;
 }
@@ -291,6 +295,7 @@ string Score::mscx() const
     for (const auto &st : staves) {
         auto &x = st.instrument;
         auto part = root.append_child("Part");
+        part.append_attribute("id") = id + 1;
         auto staff = part.append_child("Staff");
         staff.append_attribute("id") = ++id;
         auto kind = staff.append_child("StaffType");
@@ -307,13 +312,13 @@ string Score::mscx() const
         put(inst, "transposeChromatic", x.chromatic);
         if (!x.drums.empty())
             put(inst, "useDrumset", 1);
-        for (auto &[pitch, name] : x.drums) {
+        for (auto &[pitch, drum] : x.drums) {
             auto d = inst.append_child("Drum");
             d.append_attribute("pitch") = pitch;
-            put(d, "head", "normal");
-            put(d, "line", 4);
+            put(d, "head", drum.head.c_str());
+            put(d, "line", drum.line);
             put(d, "voice", 0);
-            put(d, "name", name.c_str());
+            put(d, "name", drum.name.c_str());
         }
         put(inst, "clef", x.clef.c_str());
         inst.append_child("Channel").append_child("program").append_attribute("value") = x.program;

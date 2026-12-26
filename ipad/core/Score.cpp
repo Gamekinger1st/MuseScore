@@ -27,8 +27,12 @@ Catalog instruments(const string &xml)
             x.diatonic = node.child("transposeDiatonic").text().as_int();
             if (node.child("clef"))
                 x.clef = node.child_value("clef");
+            else if (node.child("transposingClef"))
+                x.clef = node.child_value("transposingClef");
             for (auto drum : node.children("Drum")) {
-                x.drums[drum.attribute("pitch").as_int()] = drum.child_value("name");
+                x.drums[drum.attribute("pitch").as_int()] = {
+                    drum.child_value("name"), clamp(drum.child("line").text().as_int(4), -4, 12),
+                    drum.child("head").text().as_string("normal")};
             }
             result[x.id] = x;
         }
@@ -102,6 +106,20 @@ static void validateVoice(const Voice &voice, int ticks)
             !is_sorted(note.pitches.begin(), note.pitches.end()) ||
             adjacent_find(note.pitches.begin(), note.pitches.end()) != note.pitches.end())
             throw invalid_argument("Invalid or overlapping chord");
+        switch (note.length) {
+        case 120:
+        case 240:
+        case 360:
+        case 480:
+        case 720:
+        case 960:
+        case 1440:
+        case 1920:
+        case 2880:
+            break;
+        default:
+            throw invalid_argument("Use whole through sixteenth values, with at most one dot");
+        }
         cursor = note.tick + note.length;
     }
 }
@@ -179,6 +197,43 @@ void Editor::paste(Position pos, const Bar &bar)
         validateVoice(v, current.ticks());
     edit({Change::Replace, pos, bar, 0});
 }
+Passage Editor::copy(Position p, int count, int bars) const
+{
+    if (count < 1 || bars < 1 || p.staff < 0 || p.measure < 0 ||
+        count > int(current.staves.size()) - p.staff || bars > current.bars() - p.measure)
+        throw invalid_argument("Selection outside score");
+    Passage result;
+    for (int i = 0; i < count; ++i) {
+        auto start = current.staves[p.staff + i].measures.begin() + p.measure;
+        result.emplace_back(start, start + bars);
+    }
+    return result;
+}
+void Editor::replace(Position p, const Passage &passage)
+{
+    if (p.staff < 0 || p.measure < 0 || passage.empty() || passage.front().empty() ||
+        int(passage.size()) > int(current.staves.size()) - p.staff ||
+        int(passage.front().size()) > current.bars() - p.measure)
+        throw invalid_argument("Add measures or select an earlier position to fit this passage");
+    for (auto &row : passage) {
+        if (row.size() != passage.front().size())
+            throw invalid_argument("Uneven passage");
+        for (auto &bar : row)
+            for (auto &voice : bar)
+                validateVoice(voice, current.ticks());
+    }
+    edit({Change::Range, p, {}, 0, {}, {}, passage});
+}
+void Editor::meter(int beats, int unit)
+{
+    if (beats < 1 || beats > 12 || (unit != 4 && unit != 8))
+        throw invalid_argument("Unsupported time signature");
+    for (const auto &staff : current.staves)
+        for (const auto &bar : staff.measures)
+            for (const auto &voice : bar)
+                validateVoice(voice, beats * quarter * 4 / unit);
+    edit({Change::Meter, {}, {}, beats * 10 + unit});
+}
 void Editor::tempo(int bpm)
 {
     if (bpm < 30 || bpm > 300)
@@ -203,6 +258,19 @@ void Editor::instrument(int staff, const Instrument &x)
 void Editor::apply(Change &change)
 {
     switch (change.kind) {
+    case Change::Range:
+        for (size_t i = 0; i < change.passage.size(); ++i)
+            for (size_t j = 0; j < change.passage[i].size(); ++j)
+                swap(change.passage[i][j],
+                     current.staves[change.pos.staff + i].measures[change.pos.measure + j]);
+        break;
+    case Change::Meter: {
+        int previous = current.beats * 10 + current.unit;
+        current.beats = change.value / 10;
+        current.unit = change.value % 10;
+        change.value = previous;
+        break;
+    }
     case Change::Part:
         swap(change.part, current.staves.at(change.pos.staff).instrument);
         break;
