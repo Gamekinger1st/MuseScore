@@ -1,0 +1,81 @@
+name: Quillstand unsigned iPad device build
+on:
+  push:
+    branches: ['ipad/native']
+    paths: ['.github/workflows/ipad-device.yml', 'ipad/app/**', 'ipad/core/**', 'ipad/CMakeLists.txt']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: quillstand-device-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  device:
+    if: github.event.repository.private == false
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build ARM64 with the device SDK, without signing or provisioning
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          cmake -S ipad -B build-device -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 \
+            -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
+          xcodebuild -project build-device/Quillstand.xcodeproj -scheme Quillstand \
+            -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' \
+            -jobs 3 -derivedDataPath "$PWD/build-device/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=NO ARCHS=arm64 build 2>&1 | tee device.log
+      - name: Verify iPad bundle, architecture and Mach-O platform
+        run: |
+          app=build-device/Debug-iphoneos/Quillstand.app
+          test -x "$app/Quillstand"
+          test "$(xcrun lipo -archs "$app/Quillstand")" = arm64
+          xcrun vtool -show-build "$app/Quillstand" | tee platform.txt
+          grep -Eiq 'platform[[:space:]]+IOS[[:space:]]*$' platform.txt
+          python3 - "$app" <<'PY'
+          import pathlib, plistlib, sys
+          app = pathlib.Path(sys.argv[1])
+          info = plistlib.loads((app/'Info.plist').read_bytes())
+          assert info['CFBundleIdentifier'] == 'org.quillstand.editor'
+          assert info['UIDeviceFamily'] == [2]
+          assert 'iPhoneOS' in info['CFBundleSupportedPlatforms']
+          for asset in ['Bravura.otf', 'instruments.xml', 'LICENSE.txt', 'Notices.txt', 'GPL.txt']:
+              assert (app/asset).stat().st_size > 0, asset
+          print('::notice::Verified iPad-only ARM64 device bundle, SDK',info['DTSDKName'],
+                'minimum OS',info['MinimumOSVersion'],'with resources and licenses')
+          PY
+          mkdir -p Payload
+          ditto "$app" Payload/Quillstand.app
+          ditto -c -k --keepParent Payload Quillstand-device-unsigned.ipa
+          unzip -tq Quillstand-device-unsigned.ipa
+          printf 'Unsigned development build. Requires signing and provisioning before installation.\nCorresponding source and build scripts\nhttps://github.com/%s/tree/%s\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" > source.txt
+      - if: failure()
+        name: Summarize device build failures
+        run: |
+          grep -Ei 'error:|undefined symbols|fatal:|CMake Error' device.log | head -12 | while IFS= read -r line; do
+            echo "::error::${line:0:450}"
+          done || true
+          if test -f platform.txt; then
+            while IFS= read -r line; do echo "::notice::$line"; done < platform.txt
+          fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: success()
+        with:
+          name: unsigned-device-development
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            Quillstand-device-unsigned.ipa
+            source.txt
+            platform.txt
+            device.log
