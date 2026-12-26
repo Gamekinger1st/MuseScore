@@ -12,7 +12,11 @@ list(PREPEND CMAKE_MODULE_PATH "${MU_ROOT}/buildscripts" "${MU_ROOT}/buildscript
 if(IOS)
     set(PLATFORM_DETECTED ON)
     set(OS_IS_IOS ON)
-    set(ARCH_IS_AARCH64 ON)
+    if(CMAKE_OSX_ARCHITECTURES STREQUAL "x86_64")
+        set(ARCH_IS_X86_64 ON)
+    else()
+        set(ARCH_IS_AARCH64 ON)
+    endif()
 else()
     include(GetPlatformInfo)
 endif()
@@ -33,7 +37,7 @@ add_subdirectory("${MU_ROOT}/src/importexport/musicxml" musicxml)
 # The export unit defines a local operator<< that hides the logger overload in unity builds.
 set_target_properties(iex_musicxml PROPERTIES UNITY_BUILD OFF)
 
-add_library(quill STATIC core/Bridge.cpp core/Archive.cpp core/Score.cpp)
+add_library(quill STATIC core/Bridge.cpp core/Archive.cpp core/Score.cpp core/Exchange.cpp core/Playback.cpp)
 target_include_directories(quill PUBLIC core PRIVATE
     "${PROJECT_BINARY_DIR}" "${MU_ROOT}/src" "${MU_ROOT}/src/engraving"
     "${MU_ROOT}/src/framework" "${MU_ROOT}/src/framework/global")
@@ -42,14 +46,14 @@ target_link_libraries(quill PRIVATE iex_musicxml engraving muse::draw muse::glob
 if(IOS)
     enable_language(OBJCXX)
     set(CMAKE_OBJCXX_STANDARD 17)
-    set(assets "${MU_ROOT}/fonts/bravura/Bravura.otf" "${MU_ROOT}/fonts/bravura/LICENSE.txt"
+    set(assets "${CMAKE_CURRENT_SOURCE_DIR}/app/Notices.txt" "${MU_ROOT}/fonts/bravura/Bravura.otf" "${MU_ROOT}/fonts/bravura/LICENSE.txt"
         "${MU_ROOT}/share/instruments/instruments.xml")
     configure_file("${MU_ROOT}/LICENSE.txt" "${CMAKE_CURRENT_BINARY_DIR}/GPL.txt" COPYONLY)
     list(APPEND assets "${CMAKE_CURRENT_BINARY_DIR}/GPL.txt")
     set_source_files_properties(${assets} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
-    add_executable(Quillstand MACOSX_BUNDLE app/main.mm ${assets})
+    add_executable(Quillstand MACOSX_BUNDLE app/main.mm app/Sheet.mm app/Sheet.h ${assets})
     target_link_libraries(Quillstand PRIVATE quill "-framework UIKit" "-framework Foundation"
-        "-framework CoreGraphics" "-framework AVFoundation" "-framework UniformTypeIdentifiers")
+        "-framework QuartzCore" "-framework CoreGraphics" "-framework AVFoundation" "-framework UniformTypeIdentifiers")
     set_target_properties(Quillstand PROPERTIES
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/app/Info.plist"
         XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC YES

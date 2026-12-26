@@ -40,6 +40,7 @@ for attempt in {1..40}; do
     if [[ -s "$container/tmp/$marker" ]]; then break; fi
     sleep 1
 done
+sleep 1
 xcrun simctl io "$device" screenshot "$build/ipad.png"
 grep -qx ready "$container/tmp/$marker"
 echo "iPad launched and completed the in-app score check."

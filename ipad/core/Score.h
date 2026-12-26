@@ -55,6 +55,8 @@ class Editor
     void write(Position pos, int length, int pitch, bool chord = false); // -1 inserts silence
     void paste(Position pos, const Bar &bar);
     void tempo(int bpm);
+    void rename(const std::string &title);
+    void instrument(int staff, const Instrument &x);
     void addMeasure();
     bool undo();
     bool redo();
@@ -63,10 +65,12 @@ class Editor
 
   private:
     struct Change {
-        enum Kind { Replace, Tempo, Resize } kind;
+        enum Kind { Replace, Tempo, Resize, Name, Part } kind;
         Position pos;
         Bar bar;
         int value;
+        Instrument part{};
+        std::string title{};
     };
     void apply(Change &change);
     void edit(Change change);

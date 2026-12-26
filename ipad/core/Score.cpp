@@ -192,9 +192,23 @@ void Editor::addMeasure()
         throw invalid_argument("Score limit reached");
     edit({Change::Resize, {}, {}, current.bars() + 1});
 }
+void Editor::rename(const string &title)
+{
+    edit({Change::Name, {}, {}, 0, {}, title});
+}
+void Editor::instrument(int staff, const Instrument &x)
+{
+    edit({Change::Part, {staff}, {}, 0, x});
+}
 void Editor::apply(Change &change)
 {
     switch (change.kind) {
+    case Change::Part:
+        swap(change.part, current.staves.at(change.pos.staff).instrument);
+        break;
+    case Change::Name:
+        swap(change.title, current.title);
+        break;
     case Change::Replace:
         swap(change.bar, current.staves.at(change.pos.staff).measures.at(change.pos.measure));
         break;
