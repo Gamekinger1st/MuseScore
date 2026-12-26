@@ -20,7 +20,7 @@
     [self.window makeKeyAndVisible];
     if ([NSProcessInfo.processInfo.arguments containsObject:@"-Smoke"] && quill::engineCheck()
         && [UIFont fontWithName:@"Bravura" size:40]) {
-        [@"ready" writeToFile:[NSHomeDirectory() stringByAppendingPathComponent:@"tmp/ready"]
+        [@"ready" writeToFile:[NSHomeDirectory() stringByAppendingPathComponent:[@"tmp" stringByAppendingPathComponent:NSProcessInfo.processInfo.arguments.lastObject.lastPathComponent]]
                     atomically:YES encoding:NSUTF8StringEncoding error:nil];
     }
     return YES;
