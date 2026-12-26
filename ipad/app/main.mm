@@ -7,6 +7,9 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <fstream>
+#include <cstring>
+#include <stdexcept>
 using namespace quill;
 using namespace std;
 
@@ -138,7 +141,7 @@ static void mark(UIButton *b, bool on)
     play = button(@"Play", @"play.fill", self, @selector(togglePlay));
     UIButton *share = button(@"Export", @"square.and.arrow.up", nil, NULL);
     NSMutableArray *choices = [NSMutableArray new];
-    for (NSString *ext in @[ @"mscz", @"mscx", @"musicxml", @"mxl", @"mid", @"pdf" ]) {
+    for (NSString *ext in @[ @"mscz", @"mscx", @"musicxml", @"mxl", @"mid", @"wav", @"pdf" ]) {
         [choices addObject:[self item:ext.uppercaseString
                                perform:^(Workspace *w) {
                                  [w exportType:ext source:w->header];
@@ -287,17 +290,26 @@ static void mark(UIButton *b, bool on)
         return;
     try {
         if (!engineCheck() || ![UIFont fontWithName:@"Bravura" size:48])
-            return;
+            throw runtime_error("Studio self-test or Bravura failed");
         [self loadScore:Score::create(catalog, Ensemble::Marching)];
-        sheet->editor->write({}, quarter, 60);
+        // Hit-test the first staff at middle C, then exercise an actual PDF render.
+        int tapped = [sheet selectPoint:CGPointMake(206, 214) duration:quarter];
+        if (tapped != 60 || sheet->cursor.staff || sheet->cursor.measure || sheet->cursor.tick)
+            throw runtime_error("First note hit-test failed");
+        sheet->editor->write(sheet->cursor, quarter, tapped);
         sheet->editor->write({}, quarter, 64, true);
         if (Score::open(sheet->editor->score().mscz()).at({}).at(0).pitches.size() != 2)
-            return;
+            throw runtime_error("Chord did not reopen");
+        auto preview = sheet.pdf;
+        if (preview.length < 5 || memcmp(preview.bytes, "%PDF-", 5))
+            throw runtime_error("PDF export failed");
         [self refresh];
         [self.view layoutIfNeeded];
         [sheet.layer displayIfNeeded];
         NSString *file =
             [NSTemporaryDirectory() stringByAppendingPathComponent:args[flag + 1].lastPathComponent];
+        if (![preview writeToFile:[file stringByAppendingPathExtension:@"pdf"] atomically:YES])
+            throw runtime_error("Could not save preview");
         [@"ready" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
     } catch (const exception &e) {
         NSLog(@"Smoke failed: %@", textOf(e.what()));
@@ -848,9 +860,75 @@ static void mark(UIButton *b, bool on)
         [self alert:textOf(e.what())];
     }
 }
+- (void)shareURL:(NSURL *)url source:(UIView *)sender
+{
+    auto share = [[UIActivityViewController alloc] initWithActivityItems:@[ url ] applicationActivities:nil];
+    share.popoverPresentationController.sourceView = sender;
+    share.popoverPresentationController.sourceRect = sender.bounds;
+    share.completionWithItemsHandler =
+        ^(UIActivityType type, BOOL completed, NSArray *items, NSError *error) {
+          [NSFileManager.defaultManager removeItemAtURL:url error:nil];
+        };
+    [self presentViewController:share animated:YES completion:nil];
+}
+- (void)exportWave:(UIView *)sender
+{
+    // Snapshot score and mix on the main thread. Stream PCM to disk off the UI thread.
+    auto score = make_shared<Score>(sheet->editor->score());
+    auto levels = make_shared<vector<Mix>>(mix);
+    auto cancel = make_shared<atomic_bool>(false);
+    NSURL *url = [NSURL
+        fileURLWithPath:[NSTemporaryDirectory()
+                            stringByAppendingPathComponent:[NSUUID.UUID.UUIDString
+                                                               stringByAppendingPathExtension:@"wav"]]];
+    auto dialog =
+        [UIAlertController alertControllerWithTitle:@"Exporting stereo WAV…"
+                                            message:@"Rendering the full score with your current mix."
+                                     preferredStyle:UIAlertControllerStyleAlert];
+    [dialog addAction:[UIAlertAction actionWithTitle:@"Cancel"
+                                               style:UIAlertActionStyleCancel
+                                             handler:^(UIAlertAction *action) {
+                                               cancel->store(true);
+                                             }]];
+    [self presentViewController:dialog
+                       animated:YES
+                     completion:^{
+                       dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+                         NSString *failure = nil;
+                         try {
+                             ofstream output(url.fileSystemRepresentation, ios::binary);
+                             if (!output)
+                                 throw runtime_error("Cannot create temporary audio file");
+                             writeWave(output, *score, *levels, *cancel);
+                             output.close();
+                             if (!output)
+                                 throw runtime_error("Audio export failed. Check available storage.");
+                         } catch (const exception &e) {
+                             failure = textOf(e.what());
+                         }
+                         dispatch_async(dispatch_get_main_queue(), ^{
+                           if (failure || cancel->load())
+                               [NSFileManager.defaultManager removeItemAtURL:url error:nil];
+                           if (cancel->load())
+                               return;
+                           [dialog dismissViewControllerAnimated:YES
+                                                      completion:^{
+                                                        if (failure)
+                                                            [self alert:failure];
+                                                        else
+                                                            [self shareURL:url source:sender];
+                                                      }];
+                         });
+                       });
+                     }];
+}
 - (void)exportType:(NSString *)ext source:(UIView *)sender
 {
     try {
+        if ([ext isEqualToString:@"wav"]) {
+            [self exportWave:sender];
+            return;
+        }
         auto &s = sheet->editor->score();
         NSData *data;
         if ([ext isEqualToString:@"pdf"])
@@ -874,11 +952,7 @@ static void mark(UIButton *b, bool on)
             [self alert:error.localizedDescription];
             return;
         }
-        auto share = [[UIActivityViewController alloc] initWithActivityItems:@[ url ]
-                                                       applicationActivities:nil];
-        share.popoverPresentationController.sourceView = sender;
-        share.popoverPresentationController.sourceRect = sender.bounds;
-        [self presentViewController:share animated:YES completion:nil];
+        [self shareURL:url source:sender];
     } catch (const exception &e) {
         [self alert:textOf(e.what())];
     }

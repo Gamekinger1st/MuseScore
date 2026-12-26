@@ -22,6 +22,7 @@ done
 "$studio" -o "$out/desktop.pdf" "$build/test.mscz"
 python3 - "$out" "$build" <<'PY'
 import sys
+import wave
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from zipfile import ZipFile
@@ -38,5 +39,9 @@ with ZipFile(out/'midi.mscz') as z:
     pitches = ET.fromstring(z.read(root)).findall('.//Note/pitch')
     assert sorted(int(p.text) for p in pitches) == sorted([60,64,55,73]*2+[54])
 assert (out/'desktop.pdf').read_bytes().startswith(b'%PDF-')
-print('Verified archive CRCs, score manifests, MIDI pitch counts and Studio PDF signature')
+with wave.open(str(build/'test.wav'), 'rb') as audio:
+    assert audio.getnchannels() == 2 and audio.getsampwidth() == 2
+    assert audio.getframerate() == 44100 and audio.getnframes() == 88200
+    assert len(audio.readframes(88200)) == 88200 * 4
+print('Verified archive CRCs, score manifests, MIDI pitch counts, stereo WAV and Studio PDF signature')
 PY

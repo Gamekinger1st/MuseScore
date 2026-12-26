@@ -5,6 +5,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <cmath>
+#include <sstream>
 using namespace quill;
 using namespace std;
 #define CHECK(condition)                                                                                     \
@@ -67,6 +68,28 @@ try {
     CHECK(catalog.size() > 300);
     CHECK(catalog.at("mellophone").chromatic == -7);
     CHECK(catalog.at("marching-snare").drums.size() > 3);
+    // Exercise complete audio export, pan, cancellation and a failed output stream.
+    auto sample = Score::create(catalog, Ensemble::Solo, 1);
+    sample.bpm = 120;
+    sample.staves[0].measures[0][0].push_back({0, quarter, {64}});
+    ostringstream wav;
+    atomic_bool cancel{true};
+    CHECK(!writeWave(wav, sample, {}, cancel) && wav.str().empty());
+    cancel = false;
+    CHECK(writeWave(wav, sample, {{1, -1, false, false}}, cancel));
+    auto sound = wav.str();
+    CHECK(sound.size() == 44 + 2 * Playback::rate * 4);
+    CHECK(sound.substr(0, 4) == "RIFF" && sound.substr(8, 8) == "WAVEfmt " && sound.substr(36, 4) == "data");
+    bool audible = false;
+    for (size_t offset = 44; offset < sound.size(); offset += 4) {
+        audible |= sound[offset] || sound[offset + 1];
+        CHECK(sound[offset + 2] == 0 && sound[offset + 3] == 0);
+    }
+    CHECK(audible);
+    putFile("wav", sound);
+    wav.setstate(ios::failbit);
+    reject([&] { writeWave(wav, sample, {}, cancel); });
+    cout << "Stereo WAV, panning, cancellation and write error passed\n";
     for (auto kind : {Ensemble::Solo, Ensemble::Marching, Ensemble::Orchestra}) {
         auto score = Score::create(catalog, kind, 64);
         score.title = "Field & strings <study>";
@@ -126,6 +149,10 @@ try {
         }
         cout << s.staves.size() << " staves x " << s.bars() << " bars · MSCX, MSCZ, MusicXML, MXL passed\n";
         if (kind == Ensemble::Marching) {
+            auto xml = s.mscx();
+            auto sizeTag = xml.find("<spatium>");
+            CHECK(sizeTag != string::npos && abs(stod(xml.substr(sizeTag + 9)) - 0.95) < 1e-6);
+            CHECK(s.staves.back().instrument.clef == "F");
             editor.write({11, 1, 0, 0}, quarter, 65);
             editor.write({16, 1, 0, 0}, quarter, 41);
             editor.write({18, 2, 0, 0}, quarter, 50);

@@ -290,6 +290,10 @@ string Score::mscx() const
     mu.append_attribute("version") = "4.70";
     auto root = mu.append_child("Score");
     put(root, "Division", quarter);
+    // Studio also reads an inline Style in 4.x. Budget about 9 staff spaces
+    // per part so full marching and orchestral systems fit on an A4 page.
+    if (staves.size() > 16)
+        put(root.append_child("Style"), "spatium", 28.5 / staves.size());
     put(root, "metaTag", title.c_str()).append_attribute("name") = "workTitle";
     int id = 0;
     for (const auto &st : staves) {

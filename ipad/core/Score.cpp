@@ -73,6 +73,8 @@ Score Score::create(const Catalog &catalog, Ensemble ensemble, int count)
         add("vibraphone", 2);
         add("marimba-single", 2);
         add("bass-synthesizer");
+        // The single-staff draft uses the lower staff of this two-staff instrument.
+        result.staves.back().instrument.clef = "F";
     } else if (ensemble == Ensemble::Orchestra) {
         result.title = "Full orchestra";
         add("flute", 2);

@@ -28,7 +28,7 @@ for runtime in sorted(devices, reverse=True):
     if ".iOS-" in runtime:
         for device in devices[runtime]:
             if device["name"].startswith("iPad"):
-                print(runtime, device["name"],file=sys.stderr)
+                print("::notice::Simulator",runtime, device["name"],file=sys.stderr)
                 print(device["udid"])
                 sys.exit(0)
 sys.exit("No installed iPad simulator")')
@@ -51,7 +51,8 @@ if ! grep -qx ready "$container/tmp/$marker"; then
     xcrun simctl spawn "$device" log show --last 1m --style compact --predicate 'process == "Quillstand"' | tail -50
     exit 1
 fi
-echo "iPad launched and completed the in-app score check."
+cp "$container/tmp/$marker.pdf" "$build/preview.pdf"
+echo "::notice::iPad launched. Bravura, pitch, hit-test, 30 staves, MSCZ chord and PDF export passed. Screenshot and PDF sizes in bytes $(wc -c < "$build/ipad.png") / $(wc -c < "$build/preview.pdf")."
 if [[ -n "${GITHUB_SHA:-}" ]]; then
     printf 'Corresponding source and build scripts\nhttps://github.com/%s/tree/%s\n' "$GITHUB_REPOSITORY" "$GITHUB_SHA" > "$build/source.txt"
     ditto -c -k --keepParent "$app" "$build/Quillstand-simulator.zip"

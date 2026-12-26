@@ -2,6 +2,8 @@
 #pragma once
 #include "Score.h"
 #include <cstdint>
+#include <atomic>
+#include <iosfwd>
 namespace quill
 {
 struct Mix {
@@ -12,6 +14,8 @@ struct Mix {
 class Playback
 {
   public:
+    Playback(const Playback &) = delete;
+    Playback &operator=(const Playback &) = delete;
     Playback(const Score &, const std::vector<Mix> &, bool click, int startBar = 0, bool loop = false);
     void render(float *left, float *right, int frames);
     static constexpr int rate = 44100;
@@ -30,4 +34,7 @@ class Playback
     size_t next = 0, replace = 0;
     bool repeat;
 };
+// Writes a full mix without transport looping or metronome. Discard output on cancellation.
+bool writeWave(std::ostream &out, const Score &score, const std::vector<Mix> &mix,
+               const std::atomic_bool &cancel);
 } // namespace quill

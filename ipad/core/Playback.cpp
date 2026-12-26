@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <tuple>
+#include <ostream>
 
 namespace quill
 {
@@ -147,5 +148,56 @@ void Playback::render(float *left, float *right, int frames)
         right[i] = clamp(r, -1.f, 1.f);
         ++now;
     }
+}
+
+bool writeWave(ostream &out, const Score &score, const vector<Mix> &mix, const atomic_bool &cancel)
+{
+    score.validate();
+    if (cancel.load())
+        return false;
+    Playback player(score, mix, false);
+    int64_t frames = player.frameCount();
+    if (frames > (UINT32_MAX - 36u) / 4u)
+        throw invalid_argument("This mix is too long for a WAV file");
+    auto little = [&](uint32_t n, int bytes) {
+        for (int i = 0; i < bytes; ++i)
+            out.put(char((n >> (8 * i)) & 255));
+    };
+    out.write("RIFF", 4);
+    little(36 + frames * 4, 4);
+    out.write("WAVEfmt ", 8);
+    little(16, 4);
+    little(1, 2); // Linear PCM
+    little(2, 2);
+    little(Playback::rate, 4);
+    little(Playback::rate * 4, 4);
+    little(4, 2);
+    little(16, 2);
+    out.write("data", 4);
+    little(frames * 4, 4);
+
+    constexpr int block = 2048;
+    float left[block], right[block];
+    char pcm[block * 4];
+    while (frames > 0) {
+        if (cancel.load())
+            return false;
+        int n = int(min<int64_t>(frames, block));
+        player.render(left, right, n);
+        auto channel = [&](int index, float sample) {
+            auto value = uint16_t(lround(sample * 32767));
+            pcm[index] = char(value & 255);
+            pcm[index + 1] = char(value >> 8);
+        };
+        for (int i = 0; i < n; ++i) {
+            channel(4 * i, left[i]);
+            channel(4 * i + 2, right[i]);
+        }
+        out.write(pcm, n * 4);
+        if (!out)
+            throw runtime_error("Could not write WAV. Check available storage.");
+        frames -= n;
+    }
+    return true;
 }
 } // namespace quill
