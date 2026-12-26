@@ -49,7 +49,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - run: bash ipad/scripts/simulator.sh 2>&1 | tee simulator.log
+      - name: Build simulator application
+        run: bash ipad/scripts/simulator.sh build 2>&1 | tee simulator.log
+      - name: Install, launch and exercise the editor
+        timeout-minutes: 20
+        run: bash ipad/scripts/simulator.sh launch 2>&1 | tee -a simulator.log
       - if: failure()
         name: Summarize failures
         run: |
