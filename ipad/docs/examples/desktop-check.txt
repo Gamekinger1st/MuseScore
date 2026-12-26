@@ -1,0 +1,26 @@
+/lib/x86_64-linux-gnu/libOpenGL.so.0
+/lib/x86_64-linux-gnu/libjack.so.0
+/lib/x86_64-linux-gnu/libnss3.so
+/lib/x86_64-linux-gnu/libpipewire-0.3.so.0
+/lib/x86_64-linux-gnu/libsystemd.so.0
+Reopened Field check returned.mscz · 30 staves, 4 bars, 116 BPM, notes and timing match
+/lib/x86_64-linux-gnu/libOpenGL.so.0
+/lib/x86_64-linux-gnu/libjack.so.0
+/lib/x86_64-linux-gnu/libnss3.so
+/lib/x86_64-linux-gnu/libpipewire-0.3.so.0
+/lib/x86_64-linux-gnu/libsystemd.so.0
+Pages:           1
+Page size:       595 x 842 pts (A4)
+/lib/x86_64-linux-gnu/libOpenGL.so.0
+/lib/x86_64-linux-gnu/libjack.so.0
+/lib/x86_64-linux-gnu/libnss3.so
+/lib/x86_64-linux-gnu/libpipewire-0.3.so.0
+/lib/x86_64-linux-gnu/libsystemd.so.0
+Reopened Orchestra check returned.mscz · 26 staves, 4 bars, 116 BPM, notes and timing match
+/lib/x86_64-linux-gnu/libOpenGL.so.0
+/lib/x86_64-linux-gnu/libjack.so.0
+/lib/x86_64-linux-gnu/libnss3.so
+/lib/x86_64-linux-gnu/libpipewire-0.3.so.0
+/lib/x86_64-linux-gnu/libsystemd.so.0
+Pages:           1
+Page size:       595 x 842 pts (A4)

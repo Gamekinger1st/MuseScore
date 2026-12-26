@@ -1,0 +1,22 @@
+simulator (macos-26-intel, 26.6)
+https://github.com/Gamekinger1st/MuseScore/actions/runs/51917593051/job/160518120294
+success
+Build simulator application	2026-12-26T07:51:41Z	2026-12-26T07:56:58Z	success
+Install, launch and exercise the editor	2026-12-26T07:56:58Z	2026-12-26T08:01:15Z	success
+
+simulator (xcode-27, 27.1)
+https://github.com/Gamekinger1st/MuseScore/actions/runs/51917593051/job/160518120598
+success
+Build simulator application	2026-12-26T07:51:43Z	2026-12-26T07:54:51Z	success
+Install, launch and exercise the editor	2026-12-26T07:54:51Z	2026-12-26T08:00:32Z	success
+
+engine
+https://github.com/Gamekinger1st/MuseScore/actions/runs/51917593051/job/160518120792
+success
+Run cmake -S ipad -B build-core -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-O0 -g0"	2026-12-26T07:51:35Z	2026-12-26T07:53:25Z	success
+Summarize failures	2026-12-26T07:53:25Z	2026-12-26T07:53:25Z	skipped
+
+iPad launched. Bravura, pitch, hit-test, 30 staves, MSCZ chord and PDF export passed. Screenshot and PDF sizes in bytes   205762 /   182025.
+Simulator com.apple.CoreSimulator.SimRuntime.iOS-27-2 iPad mini (A20 Pro)
+iPad launched. Bravura, pitch, hit-test, 30 staves, MSCZ chord and PDF export passed. Screenshot and PDF sizes in bytes   277573 /   182045.
+Simulator com.apple.CoreSimulator.SimRuntime.iOS-26-5 iPad Pro 13-inch (M5)

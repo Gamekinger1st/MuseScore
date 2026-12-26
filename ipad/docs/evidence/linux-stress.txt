@@ -1,0 +1,8 @@
+30 staves x 128 measures x 8 notes = 30720 notes verified
+MSCZ 20201 bytes
+Save 106.214 ms
+Open 135.007 ms
+1000 note edits with undo 10.8295 ms
+Schedule 13.9504 ms
+Render 10 s of stereo PCM 921.281 ms
+Peak RSS 45456 KiB

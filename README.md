@@ -1,3 +1,5 @@
+> **Unofficial iPad development branch** · See [Quillstand setup, verification and limitations](ipad/README.md). The instructions below describe upstream desktop Studio.
+
 # ![MuseScore Studio](share/icons/musescore_logo_full.png)
 
 Music notation and composition software

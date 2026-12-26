@@ -1,0 +1,76 @@
+Internal ctest changing into directory: build-core
+UpdateCTestConfiguration  from :build-core/DartConfiguration.tcl
+UpdateCTestConfiguration  from :build-core/DartConfiguration.tcl
+Test project build-core
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: editor
+
+1: Test command: build-core/checks "REPO/share/instruments/instruments.xml"
+1: Working Directory: build-core
+1: Test timeout computed to be: 10000000
+1: MuseScore pitch, duration and archive checks passed
+1: Stereo WAV, panning, cancellation and write error passed
+1: 1 staves x 65 bars · MSCX, MSCZ, MusicXML, MXL passed
+1: MIDI file import and truncated input passed
+1: 30 staves x 65 bars · MSCX, MSCZ, MusicXML, MXL passed
+1: 26 staves x 65 bars · MSCX, MSCZ, MusicXML, MXL passed
+1: Playback loop, mute, undo/redo, copy, invalid input passed
+1/1 Test #1: editor ...........................   Passed    0.21 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.21 sec
+Round-trip evidence in desktop-output
+/lib/x86_64-linux-gnu/libOpenGL.so.0
+/lib/x86_64-linux-gnu/libjack.so.0
+/lib/x86_64-linux-gnu/libnss3.so
+/lib/x86_64-linux-gnu/libpipewire-0.3.so.0
+/lib/x86_64-linux-gnu/libsystemd.so.0
+Reopened desktop-output/mscz.mscz · 1 staves, 65 bars, 125 BPM, notes and timing match
+/lib/x86_64-linux-gnu/libOpenGL.so.0
+/lib/x86_64-linux-gnu/libjack.so.0
+/lib/x86_64-linux-gnu/libnss3.so
+/lib/x86_64-linux-gnu/libpipewire-0.3.so.0
+/lib/x86_64-linux-gnu/libsystemd.so.0
+Reopened desktop-output/mscx.mscz · 1 staves, 65 bars, 125 BPM, notes and timing match
+/lib/x86_64-linux-gnu/libOpenGL.so.0
+/lib/x86_64-linux-gnu/libjack.so.0
+/lib/x86_64-linux-gnu/libnss3.so
+/lib/x86_64-linux-gnu/libpipewire-0.3.so.0
+/lib/x86_64-linux-gnu/libsystemd.so.0
+Reopened desktop-output/musicxml.mscz · 1 staves, 65 bars, 125 BPM, notes and timing match
+/lib/x86_64-linux-gnu/libOpenGL.so.0
+/lib/x86_64-linux-gnu/libjack.so.0
+/lib/x86_64-linux-gnu/libnss3.so
+/lib/x86_64-linux-gnu/libpipewire-0.3.so.0
+/lib/x86_64-linux-gnu/libsystemd.so.0
+Reopened desktop-output/mxl.mscz · 1 staves, 65 bars, 125 BPM, notes and timing match
+/lib/x86_64-linux-gnu/libOpenGL.so.0
+/lib/x86_64-linux-gnu/libjack.so.0
+/lib/x86_64-linux-gnu/libnss3.so
+/lib/x86_64-linux-gnu/libpipewire-0.3.so.0
+/lib/x86_64-linux-gnu/libsystemd.so.0
+Reopened desktop-output/marching.mscz · 30 staves, 65 bars, 125 BPM, notes and timing match
+/lib/x86_64-linux-gnu/libOpenGL.so.0
+/lib/x86_64-linux-gnu/libjack.so.0
+/lib/x86_64-linux-gnu/libnss3.so
+/lib/x86_64-linux-gnu/libpipewire-0.3.so.0
+/lib/x86_64-linux-gnu/libsystemd.so.0
+Reopened desktop-output/desktop.musicxml · 1 staves, 65 bars, 125 BPM, notes and timing match
+/lib/x86_64-linux-gnu/libOpenGL.so.0
+/lib/x86_64-linux-gnu/libjack.so.0
+/lib/x86_64-linux-gnu/libnss3.so
+/lib/x86_64-linux-gnu/libpipewire-0.3.so.0
+/lib/x86_64-linux-gnu/libsystemd.so.0
+/lib/x86_64-linux-gnu/libOpenGL.so.0
+/lib/x86_64-linux-gnu/libjack.so.0
+/lib/x86_64-linux-gnu/libnss3.so
+/lib/x86_64-linux-gnu/libpipewire-0.3.so.0
+/lib/x86_64-linux-gnu/libsystemd.so.0
+Verified archive CRCs, score manifests, MIDI pitch counts, stereo WAV and Studio PDF signature

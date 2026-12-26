@@ -1,0 +1,7 @@
+MuseScore pitch, duration and archive checks passed
+Stereo WAV, panning, cancellation and write error passed
+1 staves x 65 bars · MSCX, MSCZ, MusicXML, MXL passed
+MIDI file import and truncated input passed
+30 staves x 65 bars · MSCX, MSCZ, MusicXML, MXL passed
+26 staves x 65 bars · MSCX, MSCZ, MusicXML, MXL passed
+Playback loop, mute, undo/redo, copy, invalid input passed
