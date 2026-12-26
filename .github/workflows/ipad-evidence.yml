@@ -1,0 +1,53 @@
+name: Archive Quillstand simulator previews
+on:
+  push:
+    branches: ['ipad/native']
+    paths: ['.github/workflows/ipad-evidence.yml']
+permissions: {}
+jobs:
+  archive:
+    if: >-
+      github.repository == 'Gamekinger1st/MuseScore' &&
+      github.event.repository.private == false &&
+      github.actor == 'Gamekinger1st' &&
+      github.event.before == 'f697140020d078c1699b02e446b323905e629420'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Save verified simulator previews to this development branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, io, json, os, subprocess, zipfile
+          repo = "repos/Gamekinger1st/MuseScore/"
+          revision = os.environ["GITHUB_SHA"]
+          def api(path, data=None, method="POST"):
+              cmd = ["gh", "api", repo + path]
+              if data is not None:
+                  cmd += ["--method",method,"--input","-"]
+              return json.loads(subprocess.check_output(cmd,input=json.dumps(data).encode() if data is not None else None))
+          base = api("git/commits/" + revision)["tree"]["sha"]
+          previews = []
+          for label, artifact, digest in [
+              ("studio-26",17919675885,"139dc46d6d0c47471f1932150faffac45cfc4b0c06666f3e535b8486300261cc")]:
+              archive = subprocess.check_output(["gh", "api", repo + f"actions/artifacts/{artifact}/zip"])
+              if hashlib.sha256(archive).hexdigest() != digest:
+                  raise ValueError("Unexpected artifact")
+              with zipfile.ZipFile(io.BytesIO(archive)) as z:
+                  for name, header in [("ipad.png", b"\x89PNG\r\n\x1a\n"), ("preview.pdf", b"%PDF-")]:
+                      raw = z.read(name)
+                      if not raw.startswith(header) or len(raw) > 2000000:
+                          raise ValueError("Invalid preview")
+                      blob = api("git/blobs", {"encoding":"base64","content":base64.b64encode(raw).decode()})
+                      previews.append({"path":"ipad/docs/evidence/"+label+"-"+name,
+                                       "mode":"100644","type":"blob","sha":blob["sha"]})
+          tree = api("git/trees",{"base_tree":base,"tree":previews})
+          commit = api("git/commits",{"tree":tree["sha"],"parents":[revision],
+                                      "message":"Record simulator screenshots and PDF previews from run 51964001025"})
+          api("git/refs/heads/ipad/native",{"sha":commit["sha"],"force":False},"PATCH")
+          print("::notice::Saved the simulator previews in",commit["sha"])
+          PY
