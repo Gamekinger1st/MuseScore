@@ -2,7 +2,7 @@ name: Quillstand iPad
 on:
   push:
     branches: ['ipad/native']
-    paths: ['ipad/**', '!ipad/docs/**', '!ipad/*.md', '.github/workflows/ipad.yml', 'src/**']
+    paths: ['ipad/**', '!ipad/docs/**', 'ipad/docs/examples/*.mscz', '!ipad/*.md', '.github/workflows/ipad.yml', 'src/**']
   workflow_dispatch:
 defaults:
   run:
@@ -24,11 +24,11 @@ jobs:
       - run: |
           cmake -S ipad -B build-core -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-O0 -g0"
           cmake --build build-core --parallel 3 2>&1 | tee core.log
-          ctest --test-dir build-core --no-tests=error --output-on-failure
+          ctest --test-dir build-core --no-tests=error --output-on-failure 2>&1 | tee -a core.log
       - if: failure()
         name: Summarize failures
         run: |
-          grep -Ei 'error:|undefined symbols|undefined reference|failed:|fatal:|killed|CMake Error' core.log | head -12 | while IFS= read -r line; do
+          grep -Ei 'error:|referenced from:|undefined symbols|undefined reference|failed:|fatal:|killed|CMake Error' core.log | head -12 | while IFS= read -r line; do
             echo "::error::${line:0:450}"
           done || true
   simulator:
@@ -57,7 +57,7 @@ jobs:
       - if: failure()
         name: Summarize failures
         run: |
-          grep -Ei 'error:|undefined symbols|undefined reference|failed:|fatal:|killed|CMake Error|Quillstand.*exception|Smoke failed|An error was encountered' simulator.log | head -12 | while IFS= read -r line; do
+          grep -Ei 'error:|referenced from:|undefined symbols|undefined reference|failed:|fatal:|killed|CMake Error|Quillstand.*exception|Smoke failed|An error was encountered' simulator.log | head -12 | while IFS= read -r line; do
             echo "::error::${line:0:450}"
           done || true
           tail -8 simulator.log | while IFS= read -r line; do

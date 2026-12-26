@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #import "Sheet.h"
+#include "Studio.h"
 #include <algorithm>
 #include <cmath>
 using namespace quill;
@@ -114,15 +115,14 @@ UIColor *accent()
     CGContextTranslateCTM(c, -off.x, -off.y);
     CGContextScaleCTM(c, zoom, zoom);
     [self drawPaper:CGRectMake(off.x / zoom, off.y / zoom, self.bounds.size.width / zoom,
-                               self.bounds.size.height / zoom)
-           printing:NO];
+                               self.bounds.size.height / zoom)];
     CGContextRestoreGState(c);
 }
-- (void)drawPaper:(CGRect)visible printing:(BOOL)printing
+- (void)drawPaper:(CGRect)visible
 {
     const auto &s = editor->score();
-    UIColor *ink = printing ? UIColor.blackColor : UIColor.labelColor;
-    UIColor *muted = printing ? UIColor.darkGrayColor : UIColor.secondaryLabelColor;
+    UIColor *ink = UIColor.labelColor;
+    UIColor *muted = UIColor.secondaryLabelColor;
     UIColor *rule = [ink colorWithAlphaComponent:0.55];
     UIFont *font = [UIFont fontWithName:@"Georgia-Bold" size:28] ?: [UIFont boldSystemFontOfSize:28];
     [textOf(s.title) drawInRect:CGRectMake(32, 28, 560, 42)
@@ -138,7 +138,7 @@ UIColor *accent()
         auto &staff = s.staves[i];
         auto &x = staff.instrument;
         CGFloat y = top + i * row, bottom = y + 104;
-        const bool selected = !printing && i == cursor.staff;
+        const bool selected = i == cursor.staff;
         label(textOf(x.name), 16, bottom - 34, 13, selected ? accent() : muted, 91, UIFontWeightSemibold);
         for (int j = 0; j < 5; j++)
             fill(CGRectMake(110, bottom - 12 * j, margin + w * s.bars() - 110, 1), rule);
@@ -167,10 +167,10 @@ UIColor *accent()
             if (std::all_of(bar.begin(), bar.end(), [](const auto &v) { return v.empty(); }))
                 symbol(0xE4E3, left + w / 2 - 7, bottom - 36, ink);
             for (int v = 0; v < 4; ++v) {
-                UIColor *color = printing || v == 0 ? ink
-                                 : v == 1           ? UIColor.systemBlueColor
-                                 : v == 2           ? UIColor.systemPurpleColor
-                                                    : UIColor.systemOrangeColor;
+                UIColor *color = v == 0   ? ink
+                                 : v == 1 ? UIColor.systemBlueColor
+                                 : v == 2 ? UIColor.systemPurpleColor
+                                          : UIColor.systemOrangeColor;
                 int previous = 0;
                 auto rests = [&](int until) {
                     while (previous < until) {
@@ -226,37 +226,15 @@ UIColor *accent()
             }
         }
     }
-    if (!printing && playTick >= 0) {
+    if (playTick >= 0) {
         auto x = position(s, int(playTick) / s.ticks(), int(playTick) % s.ticks());
         fill(CGRectMake(x, top, 3, row * s.staves.size()), UIColor.systemOrangeColor);
     }
 }
 - (NSData *)pdf
 {
-    // Split the continuous score into printable systems with repeating staff names.
-    CGRect page = CGRectMake(0, 0, 1190, 842);
-    UIGraphicsPDFRenderer *renderer = [[UIGraphicsPDFRenderer alloc] initWithBounds:page];
-    return [renderer PDFDataWithActions:^(UIGraphicsPDFRendererContext *ctx) {
-      auto &s = self->editor->score();
-      CGFloat w = widthOf(s);
-      int count = std::max(1, int((page.size.width - 220) / w));
-      for (int b = 0; b < s.bars(); b += count)
-          for (int i = 0; i < int(s.staves.size()); i += 4) {
-              [ctx beginPage];
-              auto c = ctx.CGContext;
-              label(textOf(s.title), 28, 18, 24, UIColor.blackColor, 680, UIFontWeightBold);
-              label([NSString stringWithFormat:@"Measure %d  ·  Parts %d–%d  ·  %d BPM", b + 1, i + 1,
-                                               std::min(i + 4, int(s.staves.size())), s.bpm],
-                    730, 28, 15, UIColor.darkGrayColor, 440);
-              for (int side = 0; side < 2; side++) {
-                  CGContextSaveGState(c);
-                  CGContextClipToRect(
-                      c, CGRectMake(side ? margin : 0, top, side ? count * w + 4 : margin, 4 * row));
-                  CGContextTranslateCTM(c, side ? -b * w : 0, -i * row);
-                  [self drawPaper:CGRectMake(margin + b * w, top + i * row, count * w, 4 * row) printing:YES];
-                  CGContextRestoreGState(c);
-              }
-          }
-    }];
+    initializeStudio(NSBundle.mainBundle.resourcePath.fileSystemRepresentation);
+    auto pdf = printScore(editor->score());
+    return [NSData dataWithBytes:pdf.data() length:pdf.size()];
 }
 @end

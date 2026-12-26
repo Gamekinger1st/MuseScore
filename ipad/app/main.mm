@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #import "Sheet.h"
+#import <PDFKit/PDFKit.h>
 #import <QuartzCore/QuartzCore.h>
 #import <AVFoundation/AVFoundation.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
@@ -20,6 +21,13 @@ static NSData *dataOf(const string &s)
 static string bytesOf(NSData *d)
 {
     return d.length ? string((const char *)d.bytes, d.length) : string();
+}
+static Score example(NSString *name)
+{
+    auto url = [NSBundle.mainBundle URLForResource:name withExtension:@"mscz"];
+    if (!url)
+        throw runtime_error("Missing bundled exercise");
+    return Score::open(bytesOf([NSData dataWithContentsOfURL:url]));
 }
 static NSURL *documents()
 {
@@ -63,6 +71,8 @@ static void mark(UIButton *b, bool on)
     int denominator, octave;
     bool stackChord, silence, repeat, metro, writing, expanded, dirty;
     NSURL *draft;
+    NSData *pageData;
+    bool ranSmoke;
     AVAudioEngine *engine;
     CADisplayLink *display;
     double startTime;
@@ -124,6 +134,14 @@ static void mark(UIButton *b, bool on)
                                       perform:^(Workspace *w) {
                                         [w create:Ensemble::Orchestra];
                                       }],
+                                  [self item:@"Try marching example"
+                                      perform:^(Workspace *w) {
+                                        [w openExample:@"field"];
+                                      }],
+                                  [self item:@"Try orchestra example"
+                                      perform:^(Workspace *w) {
+                                        [w openExample:@"orchestra"];
+                                      }],
                                   [self item:@"About & licenses"
                                       perform:^(Workspace *w) {
                                         [w about];
@@ -151,7 +169,7 @@ static void mark(UIButton *b, bool on)
     share.menu = [UIMenu menuWithTitle:@"Export a copy" children:choices];
     tempo = button(@"112 BPM", nil, self, @selector(changeTempo));
     for (UIView *v in @[
-             files, title, tempo, play, share,
+             files, title, tempo, play, button(@"Pages", @"book", self, @selector(pages)), share,
              button(@"Focus", @"arrow.up.left.and.arrow.down.right", self, @selector(focus))
          ])
         [header addArrangedSubview:v];
@@ -286,9 +304,10 @@ static void mark(UIButton *b, bool on)
     [self becomeFirstResponder];
     NSArray<NSString *> *args = NSProcessInfo.processInfo.arguments;
     NSUInteger flag = [args indexOfObject:@"-Smoke"];
-    if (flag == NSNotFound || flag + 1 >= args.count || !sheet->editor)
+    if (ranSmoke || flag == NSNotFound || flag + 1 >= args.count || !sheet->editor)
         return;
     try {
+        ranSmoke = true;
         if (!engineCheck() || ![UIFont fontWithName:@"Bravura" size:48])
             throw runtime_error("Studio self-test or Bravura failed");
         [self loadScore:Score::create(catalog, Ensemble::Marching)];
@@ -300,9 +319,13 @@ static void mark(UIButton *b, bool on)
         sheet->editor->write({}, quarter, 64, true);
         if (Score::open(sheet->editor->score().mscz()).at({}).at(0).pitches.size() != 2)
             throw runtime_error("Chord did not reopen");
+        if ([[PDFDocument alloc] initWithData:sheet.pdf].pageCount != 1)
+            throw runtime_error("Studio chord layout failed");
+        [self loadScore:example(@"field")];
         auto preview = sheet.pdf;
-        if (preview.length < 5 || memcmp(preview.bytes, "%PDF-", 5))
-            throw runtime_error("PDF export failed");
+        PDFDocument *document = [[PDFDocument alloc] initWithData:preview];
+        if (document.pageCount != 1 || sheet->editor->score().staves.size() != 30)
+            throw runtime_error("Studio ensemble layout failed");
         [self refresh];
         [self.view layoutIfNeeded];
         [sheet.layer displayIfNeeded];
@@ -310,7 +333,12 @@ static void mark(UIButton *b, bool on)
             [NSTemporaryDirectory() stringByAppendingPathComponent:args[flag + 1].lastPathComponent];
         if (![preview writeToFile:[file stringByAppendingPathExtension:@"pdf"] atomically:YES])
             throw runtime_error("Could not save preview");
-        [@"ready" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        [self showPages:document
+                   data:preview
+               animated:NO
+             completion:^{
+               [@"ready" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
+             }];
     } catch (const exception &e) {
         NSLog(@"Smoke failed: %@", textOf(e.what()));
     }
@@ -818,6 +846,18 @@ static void mark(UIButton *b, bool on)
         [self alert:textOf(e.what())];
     }
 }
+- (void)openExample:(NSString *)name
+{
+    [self save];
+    if (dirty)
+        return;
+    try {
+        [self loadScore:example(name)];
+        [self changed];
+    } catch (const exception &e) {
+        [self alert:textOf(e.what())];
+    }
+}
 - (void)open
 {
     [self save];
@@ -922,6 +962,74 @@ static void mark(UIButton *b, bool on)
                        });
                      }];
 }
+- (void)closePages
+{
+    [self dismissViewControllerAnimated:YES completion:nil];
+    pageData = nil;
+}
+- (void)sharePages:(UIBarButtonItem *)sender
+{
+    NSURL *url =
+        [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:@"Quillstand.pdf"]];
+    NSError *error = nil;
+    if (![pageData writeToURL:url options:NSDataWritingAtomic error:&error]) {
+        [self dismissViewControllerAnimated:YES
+                                 completion:^{
+                                   [self alert:error.localizedDescription];
+                                 }];
+        pageData = nil;
+        return;
+    }
+    auto share = [[UIActivityViewController alloc] initWithActivityItems:@[ url ] applicationActivities:nil];
+    share.popoverPresentationController.barButtonItem = sender;
+    share.completionWithItemsHandler =
+        ^(UIActivityType type, BOOL completed, NSArray *items, NSError *error) {
+          [NSFileManager.defaultManager removeItemAtURL:url error:nil];
+        };
+    [self.presentedViewController presentViewController:share animated:YES completion:nil];
+}
+- (void)showPages:(PDFDocument *)document
+             data:(NSData *)pdf
+         animated:(BOOL)animated
+       completion:(void (^)(void))completion
+{
+    pageData = pdf;
+    UIViewController *page = [UIViewController new];
+    page.title = textOf(sheet->editor->score().title);
+    page.navigationItem.leftBarButtonItem =
+        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone
+                                                      target:self
+                                                      action:@selector(closePages)];
+    page.navigationItem.rightBarButtonItem =
+        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAction
+                                                      target:self
+                                                      action:@selector(sharePages:)];
+    PDFView *viewer = [PDFView new];
+    viewer.displayMode = kPDFDisplaySinglePageContinuous;
+    viewer.document = document;
+    viewer.autoScales = YES;
+    page.view = viewer;
+    page.edgesForExtendedLayout = UIRectEdgeNone;
+    UINavigationController *panel = [[UINavigationController alloc] initWithRootViewController:page];
+    panel.modalPresentationStyle = UIModalPresentationFullScreen;
+    [self presentViewController:panel animated:animated completion:completion];
+}
+- (void)pages
+{
+    [self stop];
+    [self save];
+    if (dirty)
+        return;
+    try {
+        NSData *pdf = sheet.pdf;
+        PDFDocument *document = [[PDFDocument alloc] initWithData:pdf];
+        if (!document.pageCount)
+            throw runtime_error("Could not read the finished score pages");
+        [self showPages:document data:pdf animated:YES completion:nil];
+    } catch (const exception &e) {
+        [self alert:textOf(e.what())];
+    }
+}
 - (void)exportType:(NSString *)ext source:(UIView *)sender
 {
     try {
@@ -965,7 +1073,7 @@ static void mark(UIButton *b, bool on)
                                  @"MuseScore Limited and contributors. GPL v3 only. Bravura © Steinberg "
                                  @"Media Technologies, SIL OFL 1.1."
                   preferredStyle:UIAlertControllerStyleAlert];
-    for (NSString *name in @[ @"GPL", @"LICENSE", @"Notices" ]) {
+    for (NSString *name in @[ @"GPL", @"LICENSE", @"leland-LICENSE", @"edwin-LICENSE", @"Notices" ]) {
         [info addAction:[UIAlertAction
                             actionWithTitle:name
                                       style:UIAlertActionStyleDefault

@@ -18,6 +18,5 @@ UIColor *accent();
 - (CGSize)paperSize;
 - (CGPoint)cursorPoint;
 - (int)selectPoint:(CGPoint)at duration:(int)duration;
-- (void)drawPaper:(CGRect)visible printing:(BOOL)printing;
 - (NSData *)pdf;
 @end

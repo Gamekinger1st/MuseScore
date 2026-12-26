@@ -2,7 +2,7 @@ name: Quillstand unsigned iPad device build
 on:
   push:
     branches: ['ipad/native']
-    paths: ['.github/workflows/ipad-device.yml', 'ipad/app/**', 'ipad/core/**', 'ipad/CMakeLists.txt']
+    paths: ['.github/workflows/ipad-device.yml', 'ipad/app/**', 'ipad/core/**', 'ipad/studio/**', 'ipad/docs/examples/*.mscz', 'src/**', 'ipad/CMakeLists.txt']
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,7 +51,10 @@ jobs:
           assert info['CFBundleIdentifier'] == 'org.quillstand.editor'
           assert info['UIDeviceFamily'] == [2]
           assert 'iPhoneOS' in info['CFBundleSupportedPlatforms']
-          for asset in ['Bravura.otf', 'instruments.xml', 'LICENSE.txt', 'Notices.txt', 'GPL.txt']:
+          for asset in ['Bravura.otf', 'instruments.xml', 'LICENSE.txt', 'Notices.txt', 'GPL.txt',
+                        'Leland.otf', 'LelandText.otf', 'BravuraText.otf', 'Edwin-Roman.otf',
+                        'edwin-LICENSE.txt', 'leland-LICENSE.txt', 'glyphnames.json',
+                        'bravura_metadata.json', 'leland_metadata.json', 'field.mscz', 'orchestra.mscz']:
               assert (app/asset).stat().st_size > 0, asset
           print('::notice::Verified iPad-only ARM64 device bundle, SDK',info['DTSDKName'],
                 'minimum OS',info['MinimumOSVersion'],'with resources and licenses')
@@ -64,7 +67,7 @@ jobs:
       - if: failure()
         name: Summarize device build failures
         run: |
-          grep -Ei 'error:|undefined symbols|fatal:|CMake Error' device.log | head -12 | while IFS= read -r line; do
+          grep -Ei 'error:|referenced from:|undefined symbols|fatal:|CMake Error' device.log | head -12 | while IFS= read -r line; do
             echo "::error::${line:0:450}"
           done || true
           if test -f device.log; then
