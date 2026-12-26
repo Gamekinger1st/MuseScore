@@ -1,0 +1,16 @@
+windows
+https://github.com/Gamekinger1st/MuseScore/actions/runs/51954033568/job/160632182971
+success
+Extract and verify Studio 4.7.8, then resave both ensemble scores	2026-12-26T13:25:01Z	2026-12-26T13:25:18Z	success
+Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f	2026-12-26T13:25:18Z	2026-12-26T13:25:19Z	success
+
+compare
+https://github.com/Gamekinger1st/MuseScore/actions/runs/51954033568/job/160632399219
+success
+Run actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131	2026-12-26T13:25:38Z	2026-12-26T13:25:39Z	success
+Reopen Windows output and compare the musical events with the originals	2026-12-26T13:25:39Z	2026-12-26T13:28:16Z	success
+
+Windows Studio resaved orchestra.mscz (69896 bytes)
+Windows Studio resaved field.mscz (79304 bytes)
+Reopened returned/orchestra.mscz · 26 staves, 4 bars, 116 BPM, notes and timing match
+Reopened returned/field.mscz · 30 staves, 4 bars, 116 BPM, notes and timing match

@@ -14,7 +14,7 @@ An experimental, independent native editor based on **MuseScore Studio 4.7.8**. 
 
 ## Try two scores on Windows
 
-Open [Field check](docs/examples/field.mscz) or [Orchestra check](docs/examples/orchestra.mscz) in desktop Studio. Use the download button on the file page. Compare against the [marching](docs/examples/field.pdf) and [orchestral](docs/examples/orchestra.pdf) PDFs. These original four-bar tests use every staff in each preset. The desktop Linux comparisons and their limits are [documented here](docs/Validation.md).
+Open [Field check](docs/examples/field.mscz) or [Orchestra check](docs/examples/orchestra.mscz) in desktop Studio. Use the download button on the file page. Compare against the [marching](docs/examples/field.pdf) and [orchestral](docs/examples/orchestra.pdf) PDFs. These original four-bar tests use every staff in each preset. The Windows and Linux Studio comparisons and their limits are [documented here](docs/Validation.md).
 
 ## Editing
 

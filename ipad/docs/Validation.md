@@ -2,7 +2,7 @@
 
 ## Reading the results
 
-The automated tests cover a small, original notation exercise and generated ensemble scores. A pass only establishes the properties listed here. See [known losses](Status.md) before trying a desktop file. No personal files, Windows desktop installation, physical iPad or signing identity were used.
+The automated tests cover a small, original notation exercise and generated ensemble scores. A pass only establishes the properties listed here. See [known losses](Status.md) before trying a desktop file. Only original test scores were used. There was no physical iPad or signing identity available.
 
 ## iPad simulator
 
@@ -52,16 +52,18 @@ The script needs Python 3 and the host libraries required by the AppImage, inclu
 
 ## Full ensemble examples
 
-| Original exercise | Desktop Studio preview | Comparison after desktop resave |
+| Original exercise | Desktop Studio preview | Comparison after Linux and Windows resaves |
 | --- | --- | --- |
 | [Field check](examples/field.mscz) | [30 staves](examples/field.pdf) | 4 measures, 116 BPM, note pitches and timing matched |
 | [Orchestra check](examples/orchestra.mscz) | [26 staves](examples/orchestra.pdf) | 4 measures, 116 BPM, note pitches and timing matched |
 
-[Exercise source](examples/ensembles.cpp) · [Desktop results](examples/desktop-check.txt)
+[Exercise source](examples/ensembles.cpp) · [Linux results](examples/desktop-check.txt) · [Windows results](evidence/windows.txt)
 
 These include an entry for each part. The first desktop PDFs clipped lower staves on A4. The MSCX writer now scales staff spacing for ensembles over 16 staves, and the marching template uses the bass clef for the single synth staff. Both revised examples fit on one page each. Dense or much larger scores may still require manual formatting.
 
-To check on Windows, open a downloaded copy with Studio, toggle concert pitch, inspect the percussion and transposing parts, then save as a new MSCZ. To run the same note comparison in WSL, replace the last argument with the path to that saved copy.
+The [Windows exchange workflow](../../.github/workflows/ipad-windows.yml) passed [both jobs](https://github.com/Gamekinger1st/MuseScore/actions/runs/51954033568). On a standard Windows Server 2025 runner, it downloaded the official 4.7.8 x86-64 MSI, checked its published SHA-256 and extracted it in temporary storage. Windows Studio opened both original MSCZ files and wrote fresh MSCZ files. The Linux build of the same editor core used in the simulator then compared every note in the Windows results with the original drafts by staff, measure, voice, onset, duration and pitch. The checks also compared counts, bar length and tempo. These tests do not check visual identity, instrument sound, all markings or interaction on a personal PC.
+
+To repeat manually on Windows, open a downloaded copy with Studio, toggle concert pitch, inspect the percussion and transposing parts, then save as a new MSCZ. To run the same note comparison in WSL, replace the last argument with the path to that saved copy.
 
 ```bash
 build-core/checks --compare ipad/docs/examples/field.mscz /mnt/c/path/to/returned.mscz
