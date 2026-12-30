@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: quillstand-device-xcode26-${{ github.ref }}
+  group: quillstand-device-arm64-host-${{ github.ref }}
   cancel-in-progress: true
 defaults:
   run:
@@ -15,9 +15,9 @@ defaults:
 jobs:
   device:
     if: github.event.repository.private == false
-    # Cross-compile ARM64 on the standard Intel image. The simulator workflow
-    # also exercises Xcode 27 while its hosted image is capacity constrained.
-    runs-on: macos-26-intel
+    # Use the standard Apple silicon image for the ARM64 device package.
+    # The simulator workflow separately checks Intel and Xcode 27.
+    runs-on: macos-26
     timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
