@@ -1,0 +1,17 @@
+Quillstand iPad #7 attempt 1
+f697140020d078c1699b02e446b323905e629420
+engine https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001025/job/160665236490 success
+   Run cmake -S ipad -B build-core -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG="-O0 -g0" 2026-12-26T14:57:48Z 2026-12-26T14:59:37Z success
+
+simulator (macos-26-intel, 26.6) https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001025/job/160665236798 success
+   Build simulator application 2026-12-26T14:58:08Z 2026-12-26T15:08:45Z success
+   Install, launch and exercise the editor 2026-12-26T15:08:45Z 2026-12-26T15:18:31Z success
+   Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f 2026-12-26T15:18:31Z 2026-12-26T15:18:57Z success
+   iPad launched. Bravura, pitch, hit-test, MSCZ chord, Studio engraving, final staff and bar hit-test, 30 staves on one page and PDFKit preview passed. Screenshot and PDF sizes in bytes   709640 /    48699.
+   Simulator com.apple.CoreSimulator.SimRuntime.iOS-26-5 iPad Pro 13-inch (M5)
+
+simulator (xcode-27, 27.1) https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001025/job/160665236819 cancelled
+   The job was not acquired by Runner of type hosted even after multiple attempts
+
+simulator-evidence-macos-26-intel 9775399 bytes sha256:139dc46d6d0c47471f1932150faffac45cfc4b0c06666f3e535b8486300261cc expires 2026-12-29T15:18:48Z
+https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001025/artifacts/17919675885

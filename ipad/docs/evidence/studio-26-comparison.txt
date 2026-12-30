@@ -1,0 +1,6 @@
+field.pdf versus studio-26-preview.pdf at 288 dpi
+  600 staff segments, maximum endpoint offset: 0.00092 pt horizontal, 0.00000 pt vertical
+  Dark pixels: desktop 443654, port 443717
+  Within 0px each axis: desktop to port 98.4853%, port to desktop 98.4713%
+  Within 1px each axis: desktop to port 99.9822%, port to desktop 99.9887%
+  Within 2px each axis: desktop to port 99.9995%, port to desktop 99.9998%

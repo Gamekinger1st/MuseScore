@@ -1,0 +1,10 @@
+Quillstand unsigned iPad device build #4 attempt 1
+f697140020d078c1699b02e446b323905e629420
+device https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001097/job/160663524436 success
+   Build ARM64 with the device SDK, without signing or provisioning 2026-12-26T14:53:27Z 2026-12-26T15:03:22Z success
+   Verify iPad bundle, architecture and Mach-O platform 2026-12-26T15:03:22Z 2026-12-26T15:03:27Z success
+   Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f 2026-12-26T15:03:27Z 2026-12-26T15:03:30Z success
+   Verified iPad-only ARM64 device bundle, SDK iphoneos26.5 minimum OS 17.0 with resources and licenses
+
+unsigned-device-development 9212595 bytes sha256:29c79091d736f796cdca0daf41be23d6e6c903667b3361fb0ca1ef6d5e2f8f95 expires 2026-12-29T15:03:28Z
+https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001097/artifacts/17918357283

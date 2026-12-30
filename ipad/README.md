@@ -1,22 +1,31 @@
 # Quillstand for iPad
 
-An experimental, independent native editor based on **MuseScore Studio 4.7.8**. This is the `ipad/native` development branch. It uses native UIKit with a limited score model and rendering preview. It cannot preserve complete Studio projects. The desktop project remains at the repository root. See the [feasibility report](docs/Feasibility.md), [simulator and installation guide](docs/Distribution.md), [roadmap and known issues](docs/Status.md) and [test evidence](docs/Validation.md).
+An experimental, independent native editor based on **MuseScore Studio 4.7.8**. This is the `ipad/native` development branch. The touch editor uses UIKit. Full pages and PDF export run Studio’s own C++ layout and engraving engine. Editable scores still use a limited model. The desktop project remains at the repository root. See the [feasibility report](docs/Feasibility.md), [simulator and installation guide](docs/Distribution.md), [roadmap and known issues](docs/Status.md) and [test evidence](docs/Validation.md).
 
 **Work on copies.** This version projects a subset of notation into an editable score. Opening a file creates a new draft. Exporting a copy can drop layout, parts, expressions and unsupported notation. Keep the original project and check exports on desktop before relying on them.
 
 ## Device build
 
-[Download unsigned iPad build #2](https://github.com/Gamekinger1st/MuseScore/actions/runs/51954787457/artifacts/17915620115) · [Build log](https://github.com/Gamekinger1st/MuseScore/actions/runs/51954787457) · [Windows and signing guide](docs/Distribution.md)
+[Unsigned iPad build #4 and logs](https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001097) · [Windows and signing guide](docs/Distribution.md)
 
-The ARM64 device package passed the automated bundle checks. Sign in to GitHub for the ZIP, which expires December 29, 2026 at 13:41 UTC. The IPA inside needs signing and provisioning. Installation and playback on physical hardware have not been tested. See [validation](docs/Validation.md) for the source revision, archive checksum and tested platforms.
+The ARM64 device package passed the automated bundle checks. GitHub retains the ZIP for three days per successful run. Sign in to GitHub and open the run’s Artifacts section for the most recent copy. The IPA inside needs signing and provisioning. Installation and playback on physical hardware have not been tested. See [validation](docs/Validation.md) for the source revision, archive checksum and tested platforms.
 
-## Verified simulator builds
+## See the score
 
-[Both simulator jobs passed](https://github.com/Gamekinger1st/MuseScore/actions/runs/51917593051). The captures show the launch test on a 30-part draft. The iPad mini's tool strip scrolls horizontally to reach the mixer and instrument controls. The device build requires signing before it can run on an iPad.
-
-| iPad mini · 27.2 | 13-inch iPad Pro · 26.5 |
+| Studio page preview on a simulated iPad Pro | Touch editor on a simulated iPad mini |
 | --- | --- |
-| [![Quillstand with a two-note chord on the first flute staff](docs/evidence/27-ipad.png)](docs/evidence/27-ipad.png) | [![Quillstand with the full tool strip on the larger iPad](docs/evidence/26-ipad.png)](docs/evidence/26-ipad.png) |
+| [![The marching example with Jump to bar and sharing controls](docs/evidence/studio-26-ipad.png)](docs/evidence/studio-26-ipad.png) | [![Continuous editing with a chord and scrollable note palette](docs/evidence/27-ipad.png)](docs/evidence/27-ipad.png) |
+| [One-page PDF from the iPad Pro simulator](docs/evidence/studio-26-preview.pdf) · [Desktop reference](docs/examples/field.pdf) | [Earlier editor test on iPadOS 27.2](docs/Validation.md#earlier-simulator-builds-of-the-continuous-editor) |
+
+The [page preview test on iPadOS 26.5](https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001025/job/160665236798) passed. It displayed the 30-staff marching score, verified that the last staff and bar could be located, and exported the full score to one A4 page. The screenshot shows the visible portion of that page. The mini screenshot shows the earlier editor before the book button was added.
+
+## Try Studio pages on iPad
+
+1. Open the folder menu and choose **Try marching example** or **Try orchestra example**. Each opens a separate editable draft.
+2. Tap the **book** button to open Pages. Pinch to zoom. Use the share button for a vector PDF of the entire score.
+3. Choose **Jump to bar**, then tap a staff in the desired bar. The editor moves to the nearest note or rest on that staff. Make a change and reopen Pages to see the new layout.
+
+The **Concert** toggle changes only the touch editor. Pages uses written pitch. Page rendering runs offline and pauses editing until it finishes.
 
 ## Try two scores on Windows
 
@@ -24,7 +33,7 @@ Open [Field check](docs/examples/field.mscz) or [Orchestra check](docs/examples/
 
 ## Editing
 
-- The folder opens a copy from Files or starts a solo, 30-staff field ensemble or 26-staff orchestra. Tap the title to rename. Drafts autosave locally as separate MSCZ files. The sharing menu exports MSCZ, MSCX, MusicXML, MXL, MIDI, stereo WAV or a PDF preview. WAV renders the full score with the current session mix, without the loop or metronome. It uses about 10 MiB of temporary space per minute.
+- The folder opens a copy from Files or starts a solo, 30-staff field ensemble or 26-staff orchestra. Tap the title to rename. Drafts autosave locally as separate MSCZ files. The sharing menu exports MSCZ, MSCX, MusicXML, MXL, MIDI, stereo WAV or a full-score PDF. WAV renders the full score with the current session mix, without the loop or metronome. It uses about 10 MiB of temporary space per minute.
 - Choose a note value, then tap a staff with a finger or Pencil. The pencil button switches between writing and selecting. **V1** cycles through four voices. **Chord** toggles the tapped pitch at that onset. **Rest** clears an onset. Sustained notes cannot overlap other notes in the same voice.
 - Swipe to move, pinch to zoom, and long-press a measure to clear, copy or paste it. Copy four measures across all parts when at least four bars remain. The focus button hides the editing tools. Scroll the tools horizontally for more controls.
 - The keyboard button opens chromatic entry with octave buttons. On a drum staff, **Drums** lists mapped sounds. Search **Instrument** to replace the selected part from the Studio catalog. **Concert** toggles the pitch display. **Meter** applies to the whole score and rejects changes that cut off notes.
@@ -42,8 +51,8 @@ cmake --build build-core --parallel 3
 ctest --test-dir build-core -V --no-tests=error
 ```
 
-Use fewer jobs if RAM is tight. This builds the C++ libraries and test executable. Apple's SDK and a Mac are required for the interface. For the hosted build, see [GitHub Actions](https://github.com/Gamekinger1st/MuseScore/actions?query=branch%3Aipad%2Fnative). No device deployment, developer enrollment or App Store release is automated.
+Use fewer jobs if RAM is tight. This builds the C++ libraries and both test executables. The page test writes `field.pdf`, `orchestra.pdf` and several regression PDFs to the build folder. Apple's SDK and a Mac are required for the interface. For the hosted build, see [GitHub Actions](https://github.com/Gamekinger1st/MuseScore/actions?query=branch%3Aipad%2Fnative). No device deployment, developer enrollment or App Store release is automated.
 
 ## License
 
-GPL-3.0-only. [Studio license](../LICENSE.txt) · [Third-party notices](app/Notices.txt) · [Bravura license](../fonts/bravura/LICENSE.txt). Quillstand has no affiliation with or endorsement by MuseScore. No MuseSounds or proprietary services are included in the iPad target.
+GPL-3.0-only. [Studio license](../LICENSE.txt) · [Third-party notices](app/Notices.txt) · [Bravura](../fonts/bravura/LICENSE.txt) · [Leland](../fonts/leland/LICENSE.txt) · [Edwin](../fonts/edwin/LICENSE.txt). Quillstand has no affiliation with or endorsement by MuseScore. No MuseSounds or proprietary services are included in the iPad target.

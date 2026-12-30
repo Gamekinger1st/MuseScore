@@ -1,0 +1,33 @@
+Comparing against unmodified desktop Studio
+1: Field ensemble (30 staves, 8 measures) printed 1 pages, 42206 bytes
+1: Field check (30 staves, 4 measures) printed 1 pages, 48610 bytes
+1: Orchestra check (26 staves, 4 measures) printed 1 pages, 34827 bytes
+1: Field ensemble (30 staves, 64 measures) printed 4 pages, 136421 bytes
+1: Field ensemble (30 staves, 8 measures) printed 1 pages, 42197 bytes
+100% tests passed, 0 tests failed out of 2
+Reopened desktop/mscz.mscz · 1 staves, 65 bars, 125 BPM, notes and timing match
+Reopened desktop/mscx.mscz · 1 staves, 65 bars, 125 BPM, notes and timing match
+Reopened desktop/musicxml.mscz · 1 staves, 65 bars, 125 BPM, notes and timing match
+Reopened desktop/mxl.mscz · 1 staves, 65 bars, 125 BPM, notes and timing match
+Reopened desktop/marching.mscz · 30 staves, 65 bars, 125 BPM, notes and timing match
+Reopened desktop/desktop.musicxml · 1 staves, 65 bars, 125 BPM, notes and timing match
+Verified archive CRCs, score manifests, MIDI pitch counts, stereo WAV and Studio PDF signature
+Comparing page geometry
+field.pdf versus field.pdf at 288 dpi
+  600 staff segments, maximum endpoint offset: 0.00092 pt horizontal, 0.00000 pt vertical
+  Dark pixels: desktop 443654, port 443717
+  Within 0px each axis: desktop to port 98.4853%, port to desktop 98.4713%
+  Within 1px each axis: desktop to port 99.9822%, port to desktop 99.9887%
+  Within 2px each axis: desktop to port 99.9995%, port to desktop 99.9998%
+orchestra.pdf versus orchestra.pdf at 288 dpi
+  520 staff segments, maximum endpoint offset: 0.06000 pt horizontal, 0.00000 pt vertical
+  Dark pixels: desktop 449520, port 448392
+  Within 0px each axis: desktop to port 97.7572%, port to desktop 98.0031%
+  Within 1px each axis: desktop to port 99.9958%, port to desktop 99.9944%
+  Within 2px each axis: desktop to port 100.0000%, port to desktop 100.0000%
+Sanitizing iPad rendering adapter
+Field ensemble (30 staves, 8 measures) printed 1 pages, 42206 bytes
+Field check (30 staves, 4 measures) printed 1 pages, 48610 bytes
+Orchestra check (26 staves, 4 measures) printed 1 pages, 34827 bytes
+Field ensemble (30 staves, 64 measures) printed 4 pages, 136421 bytes
+Field ensemble (30 staves, 8 measures) printed 1 pages, 42197 bytes

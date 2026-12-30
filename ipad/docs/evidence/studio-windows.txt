@@ -1,0 +1,16 @@
+Quillstand exchange with Studio for Windows #3 attempt 1
+f697140020d078c1699b02e446b323905e629420
+windows https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001011/job/160663465899 success
+   Extract and verify Studio 4.7.8, then resave both ensemble scores 2026-12-26T14:52:49Z 2026-12-26T14:53:05Z success
+   Run actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f 2026-12-26T14:53:05Z 2026-12-26T14:53:06Z success
+   Windows Studio resaved orchestra.mscz (69952 bytes)
+   Windows Studio resaved field.mscz (79327 bytes)
+
+compare https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001011/job/160663681771 success
+   Run actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 2026-12-26T14:53:24Z 2026-12-26T14:53:25Z success
+   Reopen Windows output and compare the musical events with the originals 2026-12-26T14:53:25Z 2026-12-26T14:55:10Z success
+   Reopened returned/orchestra.mscz · 26 staves, 4 bars, 116 BPM, notes and timing match
+   Reopened returned/field.mscz · 30 staves, 4 bars, 116 BPM, notes and timing match
+
+desktop-returned 148927 bytes sha256:db56372586a956202f238520f82a93e8b7017a6f29224f5b5c9c17ff78cb8079 expires 2026-12-29T14:53:05Z
+https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001011/artifacts/17918580687
