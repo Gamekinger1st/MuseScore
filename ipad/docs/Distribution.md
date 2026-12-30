@@ -33,7 +33,7 @@ The workflow requests three days of artifact retention. Use the [source at the t
 
 ## Physical iPad
 
-[Device build #4](https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001097) succeeded on a standard Intel Mac with Xcode 26.6. The three-day artifact from the first attempt expired on December 29. Check the most recent successful attempt for the development ZIP. The [verification record](Validation.md) lists the expected ZIP hash.
+[Device build #4](https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001097) succeeded on a standard Intel Mac with Xcode 26.6. The three-day artifact from the first attempt expired on December 29. The [Apple silicon run](https://github.com/Gamekinger1st/MuseScore/actions/runs/52791942733) uses the same app sources and Xcode 26.6 on the standard macOS 26 image. Check the most recent successful attempt for the development ZIP. Each new archive gets its own hash. The [verification record](Validation.md) lists the earlier result.
 
 The separate [device workflow](../../.github/workflows/ipad-device.yml) uses the iPhoneOS SDK and the ARM64 architecture. It runs on changes to its workflow, the app, core, Studio adapter, upstream source, example MSCZ files or iPad CMake file on the public development branch. It checks the device platform, iPad-only target, bundle ID, architecture, resources and archive integrity. No signing identity or provisioning profile is supplied. It does not install or launch on hardware.
 

@@ -6,9 +6,9 @@ An experimental, independent native editor based on **MuseScore Studio 4.7.8**. 
 
 ## Device build
 
-[Unsigned iPad build #4 and logs](https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001097) · [Windows and signing guide](docs/Distribution.md)
+[Apple silicon build #5](https://github.com/Gamekinger1st/MuseScore/actions/runs/52791942733) · [Intel build #4](https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001097) · [Windows and signing guide](docs/Distribution.md)
 
-The ARM64 device package passed the automated bundle checks. GitHub retains the ZIP for three days per successful run. Sign in to GitHub and open the run’s Artifacts section for the most recent copy. The IPA inside needs signing and provisioning. Installation and playback on physical hardware have not been tested. See [validation](docs/Validation.md) for the source revision, archive checksum and tested platforms.
+The [first attempt at build #4](https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001097/job/160663524436) produced an ARM64 package that passed the bundle checks. That ZIP expired December 29. The two build links above use the same application code. After a successful job, sign in to GitHub and look for **unsigned-device-development** under **Artifacts** within three days. The IPA inside needs signing and provisioning. Installation and playback on physical hardware have not been tested. See [validation](docs/Validation.md) for the source revision, archive checksum and tested platforms.
 
 ## See the score
 

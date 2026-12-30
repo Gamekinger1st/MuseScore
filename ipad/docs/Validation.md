@@ -16,7 +16,7 @@ The [archive job](https://github.com/Gamekinger1st/MuseScore/actions/runs/519674
 python3 ipad/docs/evidence/compare-pages.py ipad/docs/examples/field.pdf ipad/docs/evidence/studio-26-preview.pdf
 ```
 
-On the first two attempts, GitHub could not allocate a standard Xcode 27 runner for this revision. No Xcode 27 compiler or simulator ran in those jobs. The 27.2 launch documented below tested an earlier revision of the editor.
+On the first two attempts, GitHub could not allocate a standard Xcode 27 runner for this revision. No Xcode 27 compiler or simulator ran in those jobs. The [third attempt](https://github.com/Gamekinger1st/MuseScore/actions/runs/51964001025/job/163404965552) was requested on December 30. The 27.2 launch documented below tested an earlier revision of the editor.
 
 ## Studio engraving and navigation
 
@@ -59,6 +59,8 @@ In this earlier run, each simulator job generated an Xcode project, compiled the
 A standard GitHub-hosted Intel Mac built an iPad-only ARM64 package with Xcode 26.6, the iPhoneOS 26.5 SDK and a minimum OS of 17.0. It verified the Mach-O platform and architecture, bundle ID, supported platform, device family, selected font and engraving assets, licenses, example scores and ZIP integrity. The first attempt at build #4 succeeded. The workflow did not sign it or try it on physical hardware. See [installation options](Distribution.md).
 
 The first 9,212,595-byte archive expired December 29, 2026 at 15:03 UTC. The published SHA-256 for that ZIP was `29c79091d736f796cdca0daf41be23d6e6c903667b3361fb0ca1ef6d5e2f8f95`. This is the Actions artifact digest. The runner checked the inner IPA with `unzip -tq`.
+
+On December 30, a new attempt at build #4 and an [Apple silicon build #5](https://github.com/Gamekinger1st/MuseScore/actions/runs/52791942733) were requested after that artifact expired. [Build #5](https://github.com/Gamekinger1st/MuseScore/tree/f22014a9c58c4b60b4345a332c707efe8744eac5) changes the host image to `macos-26`. The iPad app, Studio source, CMake target and scripts match the build tested on December 26. Follow each run for its current status. A queued job provides no new evidence of a successful build.
 
 ### Earlier unsigned device build
 
